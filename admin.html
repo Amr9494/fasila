@@ -34,6 +34,15 @@
     </section>
 
     <div id="adminView" hidden>
+      <!-- استيراد الملفات الجاهزة من المستودع -->
+      <section class="panel" id="importPanel" hidden>
+        <h2>ملفات جاهزة للاستيراد</h2>
+        <p class="meta" style="margin-top:-6px">هذه الملفات مرفوعة مع الموقع وتنتظر نقلها إلى المكتبة. اضغط «استيراد» مرة واحدة. ما استُورد من قبل يُتخطّى تلقائيًا.</p>
+        <ul class="list" id="importList"></ul>
+        <div class="row" style="margin-top:10px"><button class="btn btn-primary" id="importGo">استيراد</button></div>
+        <div class="msg" id="importMsg"></div>
+      </section>
+
       <!-- إضافة ملف -->
       <section class="panel">
         <h2>إضافة كتاب أو ملف</h2>

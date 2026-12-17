@@ -1,0 +1,1177 @@
+% =====================================================================
+%  صفات الحروف — شرح مبسط بالرسومات والجداول
+%  الأساس: «غاية المريد في علم التجويد» لعطية قابل نصر (ص ١٣٧–١٥٦)
+%  يُترجم بـ XeLaTeX (على Overleaf: Menu → Compiler → XeLaTeX)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm,headheight=14pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing,decorations.pathmorphing,shapes.geometric,positioning,patterns,calc,backgrounds}
+\usepackage[most]{tcolorbox}
+\usepackage{array,multirow,longtable,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{polyglossia}
+\setmainlanguage{arabic}
+\setotherlanguage{english}
+\newfontfamily\arabicfont[Script=Arabic,Scale=1.15]{Amiri}
+\newfontfamily\arabicfontsf[Script=Arabic,Scale=1.15]{Amiri}
+\newfontfamily\arabicfonttt[Script=Arabic,Scale=1.15]{Amiri}
+
+\linespread{1.25}
+\setlength{\parindent}{0pt}
+\setcounter{secnumdepth}{1}
+\setlength{\parskip}{5pt}
+
+% ---------- ألوان ----------
+\definecolor{ayacol}{HTML}{1B6B3A}
+\definecolor{sStrong}{HTML}{F8D7D3}   % صفة قوة
+\definecolor{sWeak}{HTML}{D6E6F5}     % صفة ضعف
+\definecolor{sNeutral}{HTML}{EEEEEE}  % لا قوة ولا ضعف
+\definecolor{barS}{HTML}{D2604F}
+\definecolor{barW}{HTML}{4A7FB5}
+\definecolor{catA}{HTML}{C0392B}\colorlet{catA}{catA!55}
+\definecolor{catB}{HTML}{E67E62}\colorlet{catB}{catB!45}
+\definecolor{catC}{HTML}{E9D8A6}
+\definecolor{catD}{HTML}{9EC3E6}\colorlet{catD}{catD!70}
+\definecolor{catE}{HTML}{5B8DC9}\colorlet{catE}{catE!55}
+\definecolor{tongue}{HTML}{F2A9A0}
+\definecolor{palate}{HTML}{C9B8A8}
+\definecolor{c1}{HTML}{2E86C1} % جهر/همس
+\definecolor{c2}{HTML}{28B463} % شدة/رخاوة
+\definecolor{c3}{HTML}{E67E22} % استعلاء
+\definecolor{c4}{HTML}{C0392B} % إطباق
+\definecolor{c5}{HTML}{8E44AD} % إذلاق
+\definecolor{c6}{HTML}{16A085} % غنة
+
+% ---------- أوامر ----------
+\newcommand{\aya}[2]{\textcolor{ayacol}{﴿#1﴾}\,{\footnotesize[#2]}}
+\newcommand{\kl}[1]{\textcolor{ayacol}{﴿#1﴾}}            % كلمة قرآنية بلا عزو
+\newcommand{\sfa}[1]{\textbf{\textcolor{red!55!black}{#1}}} % اسم صفة
+\newcommand{\pg}[1]{{\footnotesize\textcolor{gray}{(الكتاب ص #1)}}}
+\newcommand{\jm}[1]{\colorbox{yellow!35}{\textbf{#1}}}     % جملة الحروف (المجموعة)
+
+% صناديق
+\newtcolorbox{qaida}[1][]{enhanced,breakable,colback=green!4,colframe=green!45!black,fonttitle=\bfseries,title={#1},arc=2mm}
+\newtcolorbox{tajriba}{enhanced,breakable,colback=yellow!7,colframe=orange!75!black,fonttitle=\bfseries,title={جرِّب بنفسك},arc=2mm}
+\newtcolorbox{lahn}{enhanced,breakable,colback=red!4,colframe=red!60!black,fonttitle=\bfseries,title={أخطاء شائعة (اللحن)},arc=2mm}
+\newtcolorbox{mohandes}{enhanced,breakable,colback=blue!4,colframe=blue!50!black,fonttitle=\bfseries,title={زاوية المهندس (تشبيه من الفيزياء والإشارات — للتقريب فقط)},arc=2mm}
+\newtcolorbox{basit}{enhanced,breakable,colback=gray!6,colframe=gray!60,fonttitle=\bfseries,title={بكلام بسيط},arc=2mm}
+
+% رسومات TikZ داخل نص عربي: الرسم LTR والنصوص RTL
+% (نصوص العقد تُلف بـ \RL{} تلقائيًا بواسطة build.py)
+\newenvironment{arfig}{\par\medskip\begin{center}\begin{LTR}}{\end{LTR}\end{center}\medskip}
+
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% ---------- رسم جهاز النطق (مقطع جانبي، الوجه لليسار) ----------
+\newcommand{\tractbase}{%
+  % التجويف الأنفي (الخيشوم)
+  \fill[blue!5] (-0.2,3.35) .. controls (1.0,4.3) and (3.5,4.2) .. (5.4,3.7) .. controls (6.1,3.5) and (6.3,3.0) .. (6.3,2.3)
+        -- (5.45,2.2) .. controls (5.4,2.9) and (5.0,3.3) .. (4.4,3.4) .. controls (3.2,3.6) and (1.5,3.4) .. (0.3,2.75) -- cycle;
+  \draw[thick] (-0.2,3.35) .. controls (1.0,4.3) and (3.5,4.2) .. (5.4,3.7) .. controls (6.1,3.5) and (6.3,3.0) .. (6.3,2.3) -- (6.3,-2.6);
+  % الحنك (صلب + لين) واللهاة
+  \fill[palate] (0.3,2.75) .. controls (1.5,3.4) and (3.2,3.6) .. (4.4,3.4) .. controls (5.0,3.3) and (5.4,2.9) .. (5.45,2.2)
+     -- (5.2,2.05) .. controls (5.1,2.6) and (4.8,3.0) .. (4.2,3.1) .. controls (3.0,3.25) and (1.5,3.0) .. (0.9,2.45) -- (0.55,2.3) -- cycle;
+  \draw[thick] (0.55,2.3) -- (0.9,2.45) .. controls (1.5,3.0) and (3.0,3.25) .. (4.2,3.1) .. controls (4.8,3.0) and (5.1,2.6) .. (5.2,2.05) .. controls (5.25,1.9) and (5.45,1.95) .. (5.45,2.2);
+  % الشفة العليا والسفلى
+  \draw[thick,fill=tongue!50] (0.3,2.75) .. controls (-0.1,2.75) and (-0.3,2.35) .. (-0.15,2.0) .. controls (0.0,1.92) and (0.3,1.95) .. (0.45,2.05);
+  \draw[thick,fill=tongue!50] (0.45,1.0) .. controls (0.1,0.95) and (-0.25,1.3) .. (-0.15,1.75) .. controls (0.0,1.85) and (0.3,1.8) .. (0.5,1.7);
+  % الأسنان
+  \draw[fill=white] (0.48,2.35) -- (0.68,2.38) -- (0.62,1.82) -- (0.52,1.82) -- cycle;
+  \draw[fill=white] (0.55,1.15) -- (0.72,1.15) -- (0.68,1.66) -- (0.58,1.66) -- cycle;
+  % الفك والرقبة
+  \draw[thick] (0.45,1.0) .. controls (0.6,0.3) and (1.6,-0.2) .. (3.0,-0.3) .. controls (4.0,-0.35) and (4.6,-0.45) .. (4.8,-0.7) -- (4.8,-2.6);
+  % لسان المزمار
+  \draw[thick] (5.15,-0.55) .. controls (5.3,-0.1) and (5.5,0.2) .. (5.65,0.35);
+  % الوتران الصوتيان
+  \fill[red!60!black] (4.8,-1.45) -- (5.45,-1.4) -- (4.8,-1.25) -- cycle;
+  \fill[red!60!black] (6.3,-1.45) -- (5.65,-1.4) -- (6.3,-1.25) -- cycle;
+}
+% لسان مستفل (الوضع العادي)
+\newcommand{\tongueLow}{\filldraw[thick,fill=tongue,draw=tongue!40!black] (0.7,1.55) .. controls (1.6,1.95) and (3.2,2.15) .. (4.5,1.75) .. controls (5.1,1.5) and (5.35,0.8) .. (5.3,0.1) -- (5.15,-0.55) .. controls (3.5,-0.1) and (1.3,0.5) .. (0.75,1.25) -- cycle;}
+% لسان مستعلٍ (أقصاه مرتفع)
+\newcommand{\tongueHigh}{\filldraw[thick,fill=tongue,draw=tongue!40!black] (0.7,1.55) .. controls (1.6,1.85) and (3.2,2.55) .. (4.4,2.55) .. controls (5.1,2.45) and (5.35,1.2) .. (5.3,0.1) -- (5.15,-0.55) .. controls (3.5,-0.1) and (1.3,0.5) .. (0.75,1.25) -- cycle;}
+% لسان مطبق (معظمه ملتصق بالحنك)
+\newcommand{\tongueItbaq}{\filldraw[thick,fill=tongue,draw=tongue!40!black] (0.7,1.75) .. controls (1.2,2.45) and (2.8,3.05) .. (4.1,2.95) .. controls (5.0,2.8) and (5.35,1.4) .. (5.3,0.1) -- (5.15,-0.55) .. controls (3.5,-0.1) and (1.3,0.5) .. (0.75,1.35) -- cycle;}
+
+% رأس وتذييل الصفحات
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[R]{\small صفات الحروف}
+\fancyhead[L]{\small شرح مبسط على «غاية المريد»}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+
+% ===================== الغلاف =====================
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\fontsize{40}{48}\selectfont\textbf{صفات الحروف}}\par
+\vspace{0.4cm}
+{\Large شرح مبسط بالرسومات والجداول}\par
+\vspace{0.3cm}
+{\large الأساس: «غاية المريد في علم التجويد» — عطية قابل نصر (باب الصفات ص ١٣٧–١٥٦)}\par
+\vspace{1.2cm}
+\begin{arfig}
+\begin{tikzpicture}[scale=1.15]
+\tractbase \tongueLow
+\node[circle,draw=c1,very thick,minimum size=0.9cm] (g) at (5.55,-1.35) {};
+\node[circle,draw=c2,very thick,minimum size=0.8cm] (m) at (1.0,2.1) {};
+\node[ellipse,draw=c3,very thick,minimum width=1.6cm,minimum height=0.8cm] (b) at (4.3,2.3) {};
+\node[ellipse,draw=c6,very thick,minimum width=2.4cm,minimum height=0.6cm] (n) at (2.8,3.75) {};
+\draw[c1,thick] (g.east) -- (7.2,-1.35) node[right,font=\bfseries] {\RL{الجهر والهمس: هنا (النَّفَس)}};
+\draw[c2,thick] (m.west) -- (-1.2,0.6) node[left,font=\bfseries,align=center] {\RL{الشدة والرخاوة:}\\\RL{ في المخرج (الصوت)}};
+\draw[c3,thick] (b.north east) -- (7.2,2.9) node[right,font=\bfseries] {\RL{الاستعلاء: أقصى اللسان}};
+\node[c6,font=\bfseries,above=0.15cm] at (n.north) {\RL{الغنة: الخيشوم}};
+\end{tikzpicture}
+\end{arfig}
+\vfill
+\begin{tcolorbox}[colback=gray!5,colframe=gray!50,width=0.85\textwidth]
+\textbf{كيف تقرأ هذا الملف؟}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item كل صفة لها: \textbf{تعريف لغة واصطلاحًا} (من الكتاب) \ensuremath{\leftarrow} \textbf{رسم} \ensuremath{\leftarrow} \textbf{جرّب بنفسك} \ensuremath{\leftarrow} \textbf{الخطأ الشائع}.
+\item الألوان ثابتة في كل الملف: \colorbox{sStrong}{صفة قوة}\ \colorbox{sWeak}{صفة ضعف}\ \colorbox{sNeutral}{لا قوة ولا ضعف}.
+\item الصناديق الزرقاء «زاوية المهندس» تشبيهات من الفيزياء للتقريب، وليست من علم التجويد.
+\item المرجع الأساسي هو الكتاب، وأُشير لرقم صفحته هكذا: \pg{١٣٧}.
+\end{itemize}
+\end{tcolorbox}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{المدخل: ما هي الصفة؟ ولماذا نحتاجها؟}
+% =====================================================================
+
+\subsection{المخرج والصفة: العنوان والطريقة}
+
+لكل حرف شيئان: \textbf{مخرج} و\textbf{صفات}.
+\begin{basit}
+\textbf{المخرج} = \emph{أين} يتكوّن الحرف (العنوان). \qquad \textbf{الصفة} = \emph{كيف} يتكوّن الحرف هناك (الطريقة).
+
+مثال: التاء والدال والطاء \textbf{كلها من مخرج واحد}: طرف اللسان مع أصول الثنايا العليا. لو كان المخرج وحده هو الذي يحدد الحرف لكانت الثلاثة حرفًا واحدًا! الذي يفرّق بينها هو \textbf{الصفات} فقط.
+\end{basit}
+
+\begin{qaida}[التعريف \pg{١٣٧}]
+\textbf{الصفات} جمع صفة.\\
+\textbf{لغةً}: ما قام بالشيء من المعاني كالعلم والسواد والبياض.\\
+\textbf{اصطلاحًا}: \textbf{كيفية ثابتة للحرف عند النطق به} من جهر واستعلاء وقلقلة ونحو ذلك.\\[3pt]
+فببيان الصفة تُعرف \textbf{كيفية} الحرف عند النطق به: كجريان الصوت وعدمه.
+\end{qaida}
+
+والصفات \textbf{بمثابة المعايير}: بها نميّز الحروف ونعرف القوي من الضعيف، خاصة الحروف التي تخرج من مخرج واحد كالطاء والتاء؛ فلولا الإطباق والقلقلة في الطاء لما استطعت أن تميّز بينهما \pg{١٣٧}.
+
+\subsubsection*{شكل (١): ثلاثة حروف من مخرج واحد — الصفات وحدها هي الفارق}
+\begin{arfig}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  box/.style={draw,rounded corners,minimum width=1.6cm,minimum height=1.25cm,font=\Huge,very thick},
+  tag/.style={font=\small,fill=white,inner sep=2pt}]
+\foreach \row/\a/\b/\c/\ttl in {0/ت/د/ط/{طرف اللسان + أصول الثنايا العليا},-2.6/ث/ذ/ظ/{طرف اللسان + أطراف الثنايا العليا},-5.2/س/ز/ص/{طرف اللسان + فوق الثنايا السفلى}}{
+  \node[box,fill=catE] (A) at (11,\row) {\RL{\a}};
+  \node[box,fill=catC] (B) at (5.5,\row) {\RL{\b}};
+  \node[box,fill=catA] (C) at (0,\row) {\RL{\c}};
+  \draw[-{Latex[length=3mm]},very thick,gray] (A) -- (B);
+  \draw[-{Latex[length=3mm]},very thick,gray] (B) -- (C);
+  \node[font=\small\bfseries,gray!70!black] at (5.5,\row+0.95) {\RL{المخرج: \ttl}};
+}
+\node[tag] at (8.25,0.32) {\RL{+ الجهر}};
+\node[tag] at (2.75,0.32) {\RL{+ الاستعلاء والإطباق}};
+\node[tag] at (8.25,-2.28) {\RL{+ الجهر}};
+\node[tag] at (2.75,-2.28) {\RL{+ الاستعلاء والإطباق}};
+\node[tag] at (8.25,-4.88) {\RL{+ الجهر}};
+\node[tag,align=center] at (2.75,-5.65) {\RL{+ الاستعلاء والإطباق}\\\RL{(ويبقى الهمس)}};
+\node[font=\small,align=center] at (11,-6.6) {\RL{أضعف}};
+\node[font=\small,align=center] at (0,-6.6) {\RL{أقوى}};
+\draw[-{Latex},thick] (10.2,-6.6) -- (0.8,-6.6);
+\end{tikzpicture}
+\end{arfig}
+\textbf{لاحظ:} الصاد مهموسة مثل السين، لكنها أقوى منها بالاستعلاء والإطباق. والدال قلقلية، والطاء قلقلية أيضًا. التاء ليس فيها قلقلة.
+
+\subsection{فوائد الصفات الثلاث \pg{١٣٧}}
+\begin{enumerate}[itemsep=2pt]
+\item \textbf{تمييز الحروف المشتركة في المخرج} (كما في الشكل السابق).
+\item \textbf{معرفة القوي من الضعيف}؛ ليُعلم ما يجوز إدغامه وما لا يجوز: فما له قوة ومزية لا يجوز أن يُدغم في غيره لئلا تذهب تلك المزية (وسيأتي مثال ﴿بَسَطْتَ﴾ في القسم~\ref{sec:qowwa}).
+\item \textbf{تحسين لفظ الحروف المختلفة المخارج}.
+\end{enumerate}
+
+\subsection{عدد الصفات وأقسامها \pg{١٣٨}}
+اختلف العلماء في العدد: ابن الجزري ١٧ صفة، وبعضهم ٢٠، وأوصلها بعضهم إلى ٤٤. واختار الكتاب المشهور: \textbf{٢٠ صفة}.
+
+\begin{basit}
+الفرق بين ١٧ و٢٠: ابن الجزري لم يعدّ \sfa{التوسط} صفة مستقلة (جعله «بين» الشدة والرخاوة)، ولم يعدّ \sfa{الخفاء} و\sfa{الغنة} في منظومته. الكتاب أضاف الثلاث فصارت ٢٠.
+\end{basit}
+
+\subsubsection*{شكل (٢): شجرة تقسيم الصفات}
+\begin{arfig}
+\begin{tikzpicture}[
+  n/.style={draw,rounded corners,align=center,font=\small,minimum height=0.9cm,inner sep=4pt,thick},
+  lv/.style={-{Latex},thick,gray!70!black}]
+\node[n,fill=gray!15,font=\bfseries] (root) at (0,0) {\RL{صفات الحروف}};
+\node[n,fill=yellow!20] (arad) at (-4.5,-1.6) {\RL{\textbf{عرضية}: تلحق الحرف أحيانًا}\\\RL{ وتفارقه أحيانًا}\\\RL{ (التفخيم، الترقيق، الإظهار، الإدغام…)}};
+\node[n,fill=green!12] (that) at (4,-1.6) {\RL{\textbf{ذاتية (لازمة)}: لا تفارق الحرف أبدًا}\\\RL{ (الجهر، الشدة، القلقلة…)}\\\RL{ \textbf{\ensuremath{\leftarrow} وهي موضوع هذا الباب}}};
+\node[n,fill=red!8] (dd) at (6.4,-4.3) {\RL{\textbf{لها ضد} = ١١ صفة}\\\RL{ (٥ مجموعات متقابلة)}};
+\node[n,fill=blue!8] (nd) at (1.4,-4.3) {\RL{\textbf{لا ضد لها} = ٩ صفات}};
+\draw[lv] (root) -- (arad); \draw[lv] (root) -- (that);
+\draw[lv] (that) -- (dd); \draw[lv] (that) -- (nd);
+\node[n,font=\footnotesize,anchor=north,text width=4.6cm] at (6.4,-5.1) {\RL{
+١) الهمس \ensuremath{\rightleftarrows} الجهر}\\\RL{
+٢) الشدة \ensuremath{\rightleftarrows} التوسط \ensuremath{\rightleftarrows} الرخاوة}\\\RL{
+٣) الاستعلاء \ensuremath{\rightleftarrows} الاستفال}\\\RL{
+٤) الإطباق \ensuremath{\rightleftarrows} الانفتاح}\\\RL{
+٥) الإذلاق \ensuremath{\rightleftarrows} الإصمات}};
+\node[n,font=\footnotesize,anchor=north,text width=4.6cm] at (1.4,-5.1) {\RL{
+الصفير، القلقلة، اللين،}\\\RL{ الانحراف، التكرير، التفشي،}\\\RL{ الاستطالة، الخفاء، الغنة}};
+\end{tikzpicture}
+\end{arfig}
+
+\begin{qaida}[القاعدة الذهبية]
+\textbf{كل حرف يأخذ صفة واحدة بالضبط من كل مجموعة من المجموعات الخمس المتقابلة}، فيكون لكل حرف \textbf{٥ صفات على الأقل}.
+ثم قد يأخذ صفة أو صفتين من الصفات التي لا ضد لها، فلا يزيد الحرف على \textbf{٧ صفات}، ولا يوجد حرف له ٧ إلا \textbf{الراء} \pg{١٥٠}.
+\end{qaida}
+
+% =====================================================================
+\section{الآلة: أين تحدث الصفات؟}
+% =====================================================================
+قبل أن ندخل في التفاصيل، هذا أهم مفتاح لفهم الباب كله: \textbf{كل صفة مرتبطة بجزء معين من جهاز النطق}. إذا عرفت الجزء، فهمت الصفة.
+
+\subsubsection*{شكل (٣): مقطع جانبي مبسّط لجهاز النطق (الوجه إلى اليسار)}
+\begin{arfig}
+\begin{tikzpicture}[scale=1.35,lab/.style={font=\small,fill=white,inner sep=1.5pt},ln/.style={gray!70!black,thin}]
+\tractbase \tongueLow
+\draw[-{Latex},very thick,blue!60] (5.55,-2.5) -- (5.55,-1.65) node[pos=0,below,lab] {\RL{النَّفَس من الرئتين}};
+\draw[ln] (-0.2,2.3) -- (-1.3,2.3) node[left,lab] {\RL{الشفتان}};
+\draw[ln] (0.6,1.9) -- (-1.3,1.55) node[left,lab] {\RL{الثنايا (الأسنان الأمامية)}};
+\draw[ln] (0.95,2.5) -- (0.4,4.6) node[above,lab] {\RL{اللثة}};
+\draw[ln] (2.6,3.25) -- (2.2,4.7) node[above,lab] {\RL{الحنك الأعلى (الصلب)}};
+\draw[ln] (4.7,2.9) -- (4.6,4.7) node[above,lab] {\RL{الحنك اللين}};
+\draw[ln] (5.3,2.0) -- (7.4,2.6) node[right,lab] {\RL{اللهاة}};
+\draw[ln] (3.5,3.85) -- (7.4,3.6) node[right,lab] {\RL{الخيشوم (تجويف الأنف)}};
+\draw[ln] (0.85,1.55) -- (-1.3,0.9) node[left,lab] {\RL{طرف اللسان}};
+\draw[ln] (2.6,1.95) -- (2.6,0.6) -- (-1.3,0.3) node[left,lab] {\RL{وسط اللسان}};
+\draw[ln] (4.5,1.6) -- (7.4,1.4) node[right,lab] {\RL{أقصى اللسان}};
+\draw[ln] (5.9,0.6) -- (7.4,0.6) node[right,lab] {\RL{الحلق}};
+\draw[ln] (6.2,-1.38) -- (7.4,-1.0) node[right,lab] {\RL{الوتران الصوتيان (الحنجرة)}};
+\end{tikzpicture}
+\end{arfig}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|C{3.8cm}|C{5.2cm}|C{6.2cm}|}
+\hline
+\rowcolor{gray!15}\textbf{الصفة} & \textbf{الجزء المسؤول} & \textbf{السؤال الذي تجيب عنه}\\\hline
+\textcolor{c1}{\textbf{الجهر / الهمس}} & الحنجرة (الوتران) & هل \textbf{النَّفَس} يجري مع الحرف أم ينحبس؟\\\hline
+\textcolor{c2}{\textbf{الشدة / التوسط / الرخاوة}} & المخرج نفسه & هل \textbf{الصوت} يجري في المخرج أم ينحبس؟\\\hline
+\textcolor{c3}{\textbf{الاستعلاء / الاستفال}} & أقصى اللسان & هل يرتفع أقصى اللسان نحو الحنك؟\\\hline
+\textcolor{c4}{\textbf{الإطباق / الانفتاح}} & وسط اللسان (معظمه) & هل ينطبق اللسان على الحنك فيُحصر الصوت بينهما؟\\\hline
+\textcolor{c5}{\textbf{الإذلاق / الإصمات}} & طرف اللسان والشفتان & هل يخرج الحرف من «ذَلَق» (طرف) اللسان أو الشفة بسرعة وخفة؟\\\hline
+\textcolor{c6}{\textbf{الغنة}} & الخيشوم & هل يمر الصوت من الأنف؟\\\hline
+\end{tabular}
+\end{center}
+
+\begin{qaida}[أهم فكرة في الباب: النَّفَس غير الصوت]
+\textbf{الجهر والهمس يتعلقان بالنَّفَس، والشدة والرخاوة (وبينهما التوسط) تتعلق بالصوت.}
+لذلك يمكن أن يجتمع في الحرف الواحد «همس» و«شدة» (كالتاء والكاف) بلا تناقض: النفس يجري، والصوت ينحبس.
+\end{qaida}
+
+\begin{mohandes}
+تخيّل جهاز النطق كدائرة «مصدر + مرشّح» (\textenglish{source–filter model}):
+\begin{itemize}[itemsep=1pt]
+\item \textbf{الوتران الصوتيان = المصدر (\textenglish{oscillator}):} إن اهتزّا أنتجا نغمة دورية \ensuremath{\leftarrow} \textbf{جهر}. وإن انفتحا ومرّ الهواء بلا اهتزاز \ensuremath{\leftarrow} الصوت مجرد «هواء/ضوضاء» \ensuremath{\leftarrow} \textbf{همس}.
+\item \textbf{الفم = المرشّح (\textenglish{filter})} يشكّل الصوت. \textbf{المخرج} = نقطة التضييق في المرشّح: إغلاق كامل ثم فتح (\textenglish{step/impulse}) \ensuremath{\leftarrow} \textbf{شدة}؛ تضييق مستمر يولّد اضطرابًا (\textenglish{turbulence}) \ensuremath{\leftarrow} \textbf{رخاوة}؛ حالة بين الاثنين \ensuremath{\leftarrow} \textbf{توسط}.
+\item \textbf{الخيشوم = فرع رنين موازٍ} يُفتح عند الميم والنون \ensuremath{\leftarrow} \textbf{غنة}.
+\end{itemize}
+\end{mohandes}
+
+% =====================================================================
+\section{الصفات التي لها ضد (١١ صفة)}
+% =====================================================================
+
+% ---------------------------------------------------------------------
+\subsection{الهمس \ensuremath{\rightleftarrows} الجهر}\label{sec:hams}
+% ---------------------------------------------------------------------
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|C{2.3cm}|C{6.3cm}|C{6.3cm}|}
+\hline
+\rowcolor{gray!15} & \textbf{الهمس} \colorbox{sWeak}{ضعف} & \textbf{الجهر} \colorbox{sStrong}{قوة}\\\hline
+\textbf{لغةً} & الخفاء & الظهور والإعلان\\\hline
+\textbf{اصطلاحًا} & \textbf{جريان النفس} عند النطق بالحرف \textbf{لضعف} الاعتماد على مخرجه & \textbf{انحباس النفس} عند النطق بالحرف \textbf{لقوة} الاعتماد على مخرجه\\\hline
+\textbf{الحروف} & ١٠: \jm{فَحَثَّهُ شَخْصٌ سَكَتْ}\newline ف ح ث ه ش خ ص س ك ت & ٢١: الباقي\\\hline
+\end{tabular}
+\end{center}
+\pg{١٣٩}
+
+\subsubsection*{شكل (٤): الوتران الصوتيان من أعلى}
+\begin{arfig}
+\begin{tikzpicture}
+% همس
+\begin{scope}
+\draw[thick,fill=red!25] (-1.4,1.5) -- (-0.1,-1.3) -- (-1.6,-1.3) -- cycle;
+\draw[thick,fill=red!25] (1.4,1.5) -- (0.1,-1.3) -- (1.6,-1.3) -- cycle;
+\foreach \x in {-0.3,0,0.3} \draw[-{Latex},thick,blue!60] (\x*0.8,-1.0) -- (\x*2,1.4);
+\node[font=\bfseries] at (0,-1.9) {\RL{الهمس: الوتران مفتوحان}};
+\node[font=\small,align=center,anchor=north] at (0,-2.2) {\RL{الهواء يمر حرًّا \ensuremath{\leftarrow} «نَفَس» مسموع}\\\RL{ (هَـــ ، سْـــ ، فْـــ)}};
+\end{scope}
+% جهر
+\begin{scope}[xshift=6cm]
+\draw[thick,fill=red!25] (-1.4,1.5) -- (-0.04,1.5) -- (-0.04,-1.3) -- (-1.6,-1.3) -- cycle;
+\draw[thick,fill=red!25] (1.4,1.5) -- (0.04,1.5) -- (0.04,-1.3) -- (1.6,-1.3) -- cycle;
+\draw[decorate,decoration={snake,amplitude=1.2pt,segment length=5pt},thick,red!60!black] (-0.15,-1.2) -- (-0.15,1.4);
+\draw[decorate,decoration={snake,amplitude=1.2pt,segment length=5pt},thick,red!60!black] (0.15,-1.2) -- (0.15,1.4);
+\node[font=\bfseries] at (0,-1.9) {\RL{الجهر: الوتران يهتزان}};
+\node[font=\small,align=center,anchor=north] at (0,-2.2) {\RL{النفس محبوس، يخرج «صوت» فقط}\\\RL{ (زْـــ ، ذْـــ ، مْـــ)}};
+\end{scope}
+\end{tikzpicture}
+\end{arfig}
+
+\begin{tajriba}
+\begin{enumerate}[itemsep=2pt]
+\item ضع \textbf{أصابعك على حنجرتك}، وانطق: \textbf{سْسْسْسْ} ثم \textbf{زْزْزْزْ}. مع الزاي تحس \textbf{اهتزازًا} (جهر)، ومع السين لا شيء (همس). الحرفان من مخرج واحد!
+\item ضع \textbf{كفّك أمام فمك} وقل: «أَتْ» ثم «أَدْ». مع التاء تحس \textbf{دفعة هواء} على يدك (همس)، ومع الدال لا تحس هواءً (جهر).
+\item نفس التجربة: «أَفْ» و«أَبْ»، «أَكْ» و«أَقْ»، «أَحْ» و«أَعْ».
+\end{enumerate}
+\end{tajriba}
+
+\begin{qaida}[الصفة تظهر أكثر في الساكن \pg{١٣٩}]
+تظهر الصفة حال النطق بالحرف إذا كان \textbf{ساكنًا أو مشدّدًا} بصفة خاصة، وكذا إذا كان متحركًا (لكن أقل).
+لهذا: \textbf{التدريب على الصفات يكون دائمًا بالحرف الساكن مسبوقًا بهمزة مفتوحة}: أَتْ، أَسْ، أَبْ…
+\end{qaida}
+
+\textbf{درجات الهمس} \pg{١٣٩}: أعلاها \textbf{الصاد} (لما فيها من استعلاء وإطباق وصفير — وكلها صفات قوة)، ثم \textbf{الخاء} (فيها استعلاء)، ثم \textbf{الكاف والتاء} (فيهما شدة)، وأضعفها \textbf{الهاء والفاء والحاء والثاء} (ليس فيها صفة قوة مطلقًا).
+وكذلك الجهر درجات: الطاء أقوى من الدال وإن اشتركا في الجهر، لأن الطاء تنفرد بالإطباق والاستعلاء \pg{١٤٠}.
+
+\begin{lahn}
+\begin{itemize}[itemsep=2pt]
+\item \textbf{إسقاط همس التاء}: نطق \aya{أَنْعَمْتَ عَلَيْهِمْ}{الفاتحة: ٧} بتاء مكتومة بلا نفس، فتصير \textbf{كالدال} أو «طاء مرققة». الصواب: نفس خفيف يخرج بعد التاء.
+\item \textbf{المبالغة في الهمس}: أن يخرج مع التاء صوت يشبه \textbf{السين} («أَتْسْ»)، ومع الكاف صوت يشبه \textbf{الشين} («أَكْشْ»). المطلوب نفس خالٍ من أي صوت آخر.
+\item \textbf{جهر الهاء}: تُنطق الهاء ضعيفة حتى تختفي، خصوصًا بين حرفين: \kl{وُجُوهُهُمْ}، \aya{فِيهِ هُدًى لِلْمُتَّقِينَ}{البقرة: ٢}. الهاء مهموسة، فأخرج نفسها بوضوح.
+\item \textbf{إخراج نفَس مع المجهور}: مثل «أَبْهْ» أو «أَدْهْ» عند الوقف؛ فالمجهور نفسه محبوس، وإنما يُقلقل.
+\end{itemize}
+\end{lahn}
+
+% ---------------------------------------------------------------------
+\subsection{الشدة \ensuremath{\rightleftarrows} التوسط \ensuremath{\rightleftarrows} الرخاوة}
+% ---------------------------------------------------------------------
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|C{2cm}|C{4.4cm}|C{4.1cm}|C{4.4cm}|}
+\hline
+\rowcolor{gray!15} & \textbf{الشدة} \colorbox{sStrong}{قوة} & \textbf{التوسط (البينية)} \colorbox{sNeutral}{محايدة} & \textbf{الرخاوة} \colorbox{sWeak}{ضعف}\\\hline
+\textbf{لغةً} & القوة & الاعتدال & اللين\\\hline
+\textbf{اصطلاحًا} & \textbf{انحباس جري الصوت} عند النطق بالحرف لكمال قوة الاعتماد على مخرجه & \textbf{اعتدال الصوت}: لا ينحبس كليًّا كالشدة، ولا يجري كليًّا كالرخاوة & \textbf{جريان الصوت} عند النطق بالحرف لضعف الاعتماد على مخرجه\\\hline
+\textbf{الحروف} & ٨: \jm{أَجِدْ قَطٍ بَكَتْ} & ٥: \jm{لِنْ عُمَرْ} & ١٦: الباقي\\\hline
+\end{tabular}
+\end{center}
+\pg{١٤٠–١٤١}
+
+\subsubsection*{شكل (٥): ماذا يحدث للصوت مع الزمن (الحرف ساكن بعد همزة مفتوحة)}
+\begin{arfig}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \yy/\nm/\ex in {0/الشدة/«أَبْ»، «أَدْ»، «أَقْ», -2.3/التوسط/«أَلْ»، «أَنْ»، «أَعْ», -4.6/الرخاوة/«أَزْ»، «أَسْ»، «أَشْ»}{
+  \draw[-{Latex}] (0,\yy) -- (9.5,\yy) node[below left,font=\scriptsize] {\RL{الزمن}};
+  \draw[-{Latex}] (0,\yy) -- (0,\yy+1.5) node[left,font=\scriptsize,align=right] {\RL{جريان}\\\RL{الصوت}};
+  \fill[gray!25] (0.1,\yy) rectangle (2.4,\yy+1.1);
+  \node[font=\scriptsize] at (1.25,\yy+0.55) {\RL{الفتحة «أَ»}};
+  \node[font=\bfseries,anchor=west] at (10,\yy+0.7) {\RL{\nm}};
+  \node[font=\small,anchor=west] at (10,\yy+0.2) {\RL{\ex}};
+}
+% شدة: ينقطع فورًا
+\fill[barS] (2.4,0) rectangle (2.6,1.1);
+\draw[very thick,barS] (2.6,0.03) -- (7,0.03);
+\node[font=\scriptsize,align=center] at (5,0.55) {\RL{انحباس كامل: الصوت ينقطع}\\\RL{ (لا تستطيع مدّ الحرف)}};
+% توسط
+\fill[catC!150] (2.4,-2.3) rectangle (6.2,-2.3+0.5);
+\node[font=\scriptsize,align=center] at (4.3,-1.3) {\RL{يجري قليلًا ثم ينقطع (لا كاملًا ولا معدومًا)}};
+% رخاوة
+\fill[barW!70] (2.4,-4.6) rectangle (9.0,-4.6+1.0);
+\node[font=\scriptsize,white] at (5.7,-4.1) {\RL{الصوت يجري ما دام النفَس موجودًا}};
+\end{tikzpicture}
+\end{arfig}
+
+\begin{tajriba}
+انطق كل حرف ساكنًا بعد همزة مفتوحة وحاول أن \textbf{تمدّه}:
+\begin{itemize}[itemsep=1pt]
+\item «أَبْ»: لا يمتد أبدًا، ينحبس الصوت فورًا \ensuremath{\leftarrow} \textbf{شديد}.
+\item «أَسْ»: يمتد: سْسْسْسْ… \ensuremath{\leftarrow} \textbf{رخو}.
+\item «أَلْ»: يمتد قليلًا لكنه ليس كالسين، وليس منقطعًا كالباء \ensuremath{\leftarrow} \textbf{متوسط}.
+\end{itemize}
+\end{tajriba}
+
+\subsubsection*{الجمع بين المجموعتين: جدول ٢×٣ (احفظه، فهو مفتاح فهم القلقلة)}
+\begin{center}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{|C{2.4cm}|C{4cm}|C{3.6cm}|C{4.8cm}|}
+\hline
+\rowcolor{gray!15} & \textbf{شدة} (الصوت محبوس) & \textbf{توسط} & \textbf{رخاوة} (الصوت يجري)\\\hline
+\textbf{جهر}\newline(النفس محبوس) & \cellcolor{red!12}{\Large ء ب ج د ط ق}\newline\footnotesize لا صوت ولا نفس! \ensuremath{\leftarrow} \textbf{تحتاج قلقلة} (إلا الهمزة) & {\Large ل ن ع م ر} & {\Large ذ ز ض ظ غ و ي ا}\\\hline
+\textbf{همس}\newline(النفس يجري) & \cellcolor{yellow!20}{\Large ك ت}\newline\footnotesize الصوت ينحبس ثم يجري النفس & — & {\Large ف ح ث ه ش خ ص س}\\\hline
+\end{tabular}
+\end{center}
+
+\begin{qaida}[كيف تكون التاء والكاف شديدتين ومهموستين معًا؟]
+لا تناقض، لأن الصفتين \textbf{على مرحلتين}: نصّ المرعشي على أن \textbf{الشدة أولًا ثم الهمس}: أي الشدة باعتبار الابتداء (يُغلق المخرج فينحبس الصوت)، والهمس باعتبار الانتهاء (ينفتح المخرج فيجري نفس خفيف).
+\begin{arfig}
+\begin{tikzpicture}[x=1.3cm,y=1cm]
+\draw[-{Latex}] (0,0) -- (8.5,0) node[below left,font=\scriptsize] {\RL{الزمن}};
+\fill[gray!25] (0.1,0) rectangle (2,1);\node[font=\scriptsize] at (1.05,0.5) {\RL{«أَ»}};
+\fill[barS] (2,0) rectangle (2.15,1);
+\draw[very thick,barS] (2.15,0.03) -- (4.2,0.03);
+\node[font=\small,align=center] at (3.2,1.6) {\RL{(١) إغلاق المخرج}\\\RL{ = شدة}};
+\draw[decorate,decoration={random steps,segment length=2pt,amplitude=3pt},blue!60,thick] (4.2,0.25) -- (6.8,0.25);
+\node[font=\small,align=center] at (5.6,1.6) {\RL{(٢) فتح المخرج}\\\RL{ ونفس يجري = همس}};
+\node[font=\bfseries] at (7.6,0.6) {\RL{«أَتْ»}};
+\end{tikzpicture}
+\end{arfig}
+\end{qaida}
+
+\begin{lahn}
+\begin{itemize}[itemsep=2pt]
+\item \textbf{تمطيط الشديد}: محاولة إطالة الباء أو الدال الساكنة («أَبّْ…») — الشديد لا يمتد.
+\item \textbf{إرخاء الجيم}: نطق الجيم رخوة يجري صوتها كالجيم الشامية (\textenglish{zh}) — والجيم شديدة: الصوت ينحبس ثم ينفك بقلقلة. (وأما الجيم القاهرية \textenglish{g} فخطأ في \textbf{المخرج}؛ لأنها تخرج من أقصى اللسان، والجيم الفصيحة من وسطه.)
+\item \textbf{قطع الرخو}: حبس السين أو الشين أو الذال قبل أوانها، فيُسمع كأنه شديد.
+\item \textbf{العين}: متوسطة؛ فلا تُضغط ضغطًا يقطع الصوت (كالهمزة)، ولا تُرخى حتى تصير كالحاء.
+\end{itemize}
+\end{lahn}
+
+% ---------------------------------------------------------------------
+\subsection{الاستعلاء \ensuremath{\rightleftarrows} الاستفال}
+% ---------------------------------------------------------------------
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|C{2.3cm}|C{6.3cm}|C{6.3cm}|}
+\hline
+\rowcolor{gray!15} & \textbf{الاستعلاء} \colorbox{sStrong}{قوة} & \textbf{الاستفال} \colorbox{sWeak}{ضعف}\\\hline
+\textbf{لغةً} & العلو والارتفاع & الانخفاض\\\hline
+\textbf{اصطلاحًا} & \textbf{ارتفاع جزء كبير من اللسان} (أقصاه) عند النطق بالحرف إلى الحنك الأعلى & \textbf{انخفاض اللسان} إلى قاع الفم عند النطق بالحرف\\\hline
+\textbf{الحروف} & ٧: \jm{خُصَّ ضَغْطٍ قِظْ} & ٢٢: الباقي\\\hline
+\textbf{الأثر} & \textbf{تفخيم دائمًا} قولًا واحدًا & \textbf{ترقيق دائمًا}، إلا الألف واللام والراء\\\hline
+\end{tabular}
+\end{center}
+\pg{١٤١–١٤٢}
+
+\subsubsection*{شكل (٦): وضع اللسان في الاستفال والاستعلاء والإطباق}
+\begin{arfig}
+\begin{tikzpicture}[scale=0.72]
+\begin{scope}
+\clip (-0.5,-0.8) rectangle (6.4,4.3);
+\tractbase \tongueLow
+\end{scope}
+\node[font=\bfseries] at (2.9,-1.3) {\RL{استفال (مثل: س، ت)}};
+\node[font=\scriptsize] at (2.9,-1.9) {\RL{اللسان منخفض في قاع الفم}};
+\begin{scope}[xshift=7.6cm]
+\begin{scope}
+\clip (-0.5,-0.8) rectangle (6.4,4.3);
+\tractbase \tongueHigh
+\end{scope}
+\draw[-{Latex},very thick,c3] (4.4,1.3) -- (4.4,2.35);
+\node[font=\bfseries] at (2.9,-1.3) {\RL{استعلاء فقط (ق، غ، خ)}};
+\node[font=\scriptsize] at (2.9,-1.9) {\RL{أقصى اللسان يرتفع، ووسطه لا ينطبق}};
+\end{scope}
+\begin{scope}[xshift=15.2cm]
+\begin{scope}
+\clip (-0.5,-0.8) rectangle (6.4,4.3);
+\tractbase \tongueItbaq
+\end{scope}
+\draw[-{Latex},very thick,c4] (2.7,1.6) -- (2.7,2.8);
+\draw[-{Latex},very thick,c3] (4.4,1.3) -- (4.4,2.7);
+\node[font=\bfseries] at (2.9,-1.3) {\RL{استعلاء + إطباق (ص ض ط ظ)}};
+\node[font=\scriptsize] at (2.9,-1.9) {\RL{معظم اللسان ينطبق على الحنك}};
+\end{scope}
+\end{tikzpicture}
+\end{arfig}
+
+\textbf{مراتب الاستعلاء} \pg{١٤١}: ارتفاع معظم اللسان يكون عند النطق بـ\textbf{الطاء}، ثم \textbf{الصاد والضاد والظاء}، ثم يكون أقل عند \textbf{القاف}، ثم يضعف عند \textbf{الخاء والغين}.
+ونقل الكتاب عن المرعشي: إن المعتبر في الاستعلاء \textbf{استعلاء أقصى اللسان}، سواء استعلى معه بقية اللسان أو لا.
+
+\begin{tajriba}
+قل: «كَالَ» ثم «قَالَ». راقب أقصى لسانك: مع القاف يرتفع ويمتلئ الفم صوتًا. ثم قارن: «سَبْر» و«صَبْر»، «تِين» و«طِين».
+\end{tajriba}
+
+\begin{lahn}
+\begin{itemize}[itemsep=2pt]
+\item \textbf{ترقيق المستعلي}: قول «كَالَ» في \kl{قَالَ}، أو «سْ» في \kl{الصِّرَاطَ}، أو خاء ضعيفة في \kl{خَالِدِينَ}.
+\item \textbf{تفخيم المستفل المجاور للمستعلي} (من أخفى الأخطاء): نطق السين صادًا في \aya{اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ}{الفاتحة: ٦} بسبب القاف، والتاء طاءً في \aya{أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ}{الرعد: ٢٨} بسبب الطاء بعدها. افصل بين الحرفين في ذهنك: المستفل يبقى مرققًا.
+\item \textbf{تفخيم الهمزة} في «أَعُوذُ» و«الله» عند البدء بها: الهمزة مستفلة مرققة دائمًا.
+\end{itemize}
+\end{lahn}
+
+% ---------------------------------------------------------------------
+\subsection{الإطباق \ensuremath{\rightleftarrows} الانفتاح}
+% ---------------------------------------------------------------------
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|C{2.3cm}|C{6.3cm}|C{6.3cm}|}
+\hline
+\rowcolor{gray!15} & \textbf{الإطباق} \colorbox{sStrong}{قوة} & \textbf{الانفتاح} \colorbox{sWeak}{ضعف}\\\hline
+\textbf{لغةً} & الإلصاق & الافتراق\\\hline
+\textbf{اصطلاحًا} & \textbf{إطباق اللسان على الحنك الأعلى} عند النطق بحروفه بحيث \textbf{ينحصر الصوت بينهما} & \textbf{تجافي اللسان عن الحنك الأعلى} ليخرج الريح عند النطق بأغلب حروفه\\\hline
+\textbf{الحروف} & ٤: \jm{ص ض ط ظ} & ٢٥: الباقي\\\hline
+\end{tabular}
+\end{center}
+\pg{١٤٢–١٤٣}
+
+\textbf{مراتب الإطباق} \pg{١٤٢}: \textbf{الطاء} أقواها، يليها \textbf{الضاد}، ثم \textbf{الصاد}، وأما \textbf{الظاء} فهي أضعفها إطباقًا.
+
+\subsubsection*{شكل (٧): كل مُطبَق مستعلٍ، وليس كل مستعلٍ مُطبَقًا}
+\begin{arfig}
+\begin{tikzpicture}
+\draw[thick,fill=gray!8,rounded corners] (-7,-2.6) rectangle (7,2.6);
+\node[font=\bfseries,anchor=north east] at (6.8,2.5) {\RL{الاستفال (٢٢ حرفًا)}};
+\node[font=\small,anchor=east,align=center] at (6.8,-0.3) {\RL{ء ب ت ث ج ح د}\\\RL{ ذ ر ز س ش ع ف}\\\RL{ ك ل م ن ه و ي ا}};
+\draw[very thick,c3,fill=c3!12] (-1.6,0) ellipse (4.9cm and 2.2cm);
+\node[font=\bfseries,c3!70!black] at (-1.6,1.8) {\RL{الاستعلاء (٧)}};
+\node[font=\LARGE] at (-4.4,0.1) {\RL{ق\quad غ\quad خ}};
+\node[font=\scriptsize,align=center] at (-4.4,-0.8) {\RL{مستعلية منفتحة}\\\RL{(تفخيم أقل)}};
+\draw[very thick,c4,fill=c4!15] (0.6,-0.1) ellipse (2.1cm and 1.45cm);
+\node[font=\bfseries,c4!70!black] at (0.6,0.85) {\RL{الإطباق (٤)}};
+\node[font=\LARGE] at (0.6,-0.1) {\RL{ص\quad ض\quad ط\quad ظ}};
+\node[font=\scriptsize] at (0.6,-0.95) {\RL{أقوى التفخيم}};
+\end{tikzpicture}
+\end{arfig}
+
+\begin{lahn}
+الإطباق هو الذي يحفظ المعنى أحيانًا! تأمل:
+\begin{itemize}[itemsep=2pt]
+\item \aya{وَمَا كَانَ عَطَاءُ رَبِّكَ مَحْظُورًا}{الإسراء: ٢٠} أي ممنوعًا، و\aya{إِنَّ عَذَابَ رَبِّكَ كَانَ مَحْذُورًا}{الإسراء: ٥٧} أي يُحذَر منه. \textbf{الفرق الوحيد في النطق} بين الظاء والذال هو الاستعلاء والإطباق (المخرج واحد)!
+\item \aya{فَعَصَوْا رَسُولَ رَبِّهِمْ}{الحاقة: ١٠} من العصيان، و\aya{عَسَى رَبُّكُمْ أَنْ يَرْحَمَكُمْ}{الإسراء: ٨} للرجاء. إن ضعف إطباق الصاد صارت «عسوا».
+\item \aya{وَأَسَرُّوا النَّجْوَى}{الأنبياء: ٣} من السر، و\aya{وَأَصَرُّوا وَاسْتَكْبَرُوا اسْتِكْبَارًا}{نوح: ٧} من الإصرار — مثال ذكره الكتاب \pg{١٥٦}.
+\end{itemize}
+\end{lahn}
+
+% ---------------------------------------------------------------------
+\subsection{الإذلاق \ensuremath{\rightleftarrows} الإصمات}
+% ---------------------------------------------------------------------
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|C{2.3cm}|C{6.3cm}|C{6.3cm}|}
+\hline
+\rowcolor{gray!15} & \textbf{الإذلاق} \colorbox{sNeutral}{محايدة} & \textbf{الإصمات} \colorbox{sNeutral}{محايدة}\\\hline
+\textbf{لغةً} & حدّة اللسان وبلاغته وطلاقته، وقيل: الطرف & المنع (صمت عن الكلام: منع نفسه منه)\\\hline
+\textbf{اصطلاحًا} & \textbf{خفة الحرف وسرعة النطق به} لخروجه من ذَلَق اللسان (طرفه) أو من طرف إحدى الشفتين أو منهما معًا & \textbf{ثقل الحرف وعدم سرعة النطق به} لخروجه بعيدًا عن ذلق اللسان والشفة\\\hline
+\textbf{الحروف} & ٦: \jm{فِرَّ مِنْ لُبّ}\newline من طرف اللسان: ر ن ل\newline من الشفة: ب ف م & ٢٣: الباقي\\\hline
+\end{tabular}
+\end{center}
+\pg{١٤٣–١٤٤}
+
+\begin{basit}
+هذه الصفة \textbf{ليس لها أثر مباشر في التلاوة} تقريبًا، ولذلك لا توصف بقوة ولا ضعف \pg{١٥٢}. فائدتها \textbf{لغوية}: قيل سُمّيت حروف الإصمات بذلك لأنها \textbf{ممنوعة من الانفراد} أصولًا في الكلمات الرباعية والخماسية؛ أي كل كلمة عربية أصولها ٤ أو ٥ أحرف لا بد أن يكون فيها حرف من الحروف المذلقة. ولذلك قالوا إن «عَسْجَد» (اسم للذهب) \textbf{أعجمي} لكونه رباعيًا وليس فيه حرف مذلق \pg{١٤٤}.
+
+\textbf{إشكال}: الواو تخرج من الشفتين لكنها مُصمتة! والجواب: لأن فيها بعض الثقل، فهي تخرج من الشفتين مع انفراج بينهما، بعكس الفاء والباء والميم فهي أخف الحروف وأسهلها \pg{١٤٣}.
+\end{basit}
+
+\begin{qaida}[انتهت الصفات المتضادة]
+بهذا ينتهي الكلام على الصفات التي لها ضد. وليُعلم أن \textbf{كل حرف من حروف الهجاء لا بد أن يأخذ منها خمس صفات} \pg{١٤٤}.
+\end{qaida}
+
+% =====================================================================
+\section{الصفات التي لا ضد لها (٩ صفات)}
+% =====================================================================
+
+\subsubsection*{شكل (٨): مسار الهواء/الصوت في أربع صفات (منظر علوي للسان، الأسنان في الأعلى)}
+\begin{arfig}
+\begin{tikzpicture}[scale=0.95]
+\newcommand{\topt}{%
+  \draw[thick,fill=tongue] (-1.1,1.2) .. controls (-1.2,-0.5) and (-0.9,-2) .. (0,-2.2) .. controls (0.9,-2) and (1.2,-0.5) .. (1.1,1.2) .. controls (0.7,1.8) and (-0.7,1.8) .. (-1.1,1.2) -- cycle;
+  \draw[very thick,gray!70] (-1.4,1.9) .. controls (-0.8,2.4) and (0.8,2.4) .. (1.4,1.9);
+  \node[font=\tiny,gray] at (0,2.5) {\RL{الأسنان}};}
+% صفير
+\begin{scope}
+\topt
+\draw[gray!70!black,dashed] (-0.12,-1.6) -- (-0.12,1.4); \draw[gray!70!black,dashed] (0.12,-1.6) -- (0.12,1.4);
+\draw[-{Latex},very thick,blue!70] (0,-1.5) -- (0,2.9);
+\node[font=\bfseries] at (0,-2.8) {\RL{الصفير}};
+\node[font=\scriptsize,align=center,anchor=north] at (0,-3.15) {\RL{مجرى ضيق في الوسط}\\\RL{ يخرج من بين الثنايا}\\\RL{ (ص ز س)}};
+\end{scope}
+% تفشي
+\begin{scope}[xshift=3.7cm]
+\topt
+\foreach \a in {-55,-35,-15,15,35,55} \draw[-{Latex},thick,blue!70] (0,-0.6) -- ++(90+\a:1.6);
+\draw[-{Latex},thick,blue!70] (0,-0.6) -- (0,1.2);
+\node[font=\bfseries] at (0,-2.8) {\RL{التفشي}};
+\node[font=\scriptsize,align=center,anchor=north] at (0,-3.15) {\RL{انتشار الريح في الفم}\\\RL{ حتى تتصل بمخرج الظاء}\\\RL{ (ش)}};
+\end{scope}
+% استطالة
+\begin{scope}[xshift=7.4cm]
+\topt
+\draw[-{Latex},very thick,red!70] (-0.9,-1.4) .. controls (-1.05,-0.3) and (-1.0,0.6) .. (-0.75,1.35);
+\fill[red!30,opacity=0.6] (-1.1,1.2) .. controls (-1.2,-0.5) and (-1.0,-1.5) .. (-0.75,-1.6) -- (-0.75,1.45) -- cycle;
+\node[font=\bfseries] at (0,-2.8) {\RL{الاستطالة}};
+\node[font=\scriptsize,align=center,anchor=north] at (0,-3.15) {\RL{امتداد الصوت على حافة اللسان}\\\RL{ من أولها إلى آخرها}\\\RL{ (ض)}};
+\end{scope}
+% انحراف (اللام)
+\begin{scope}[xshift=11.1cm]
+\topt
+\fill[red!45] (-0.45,1.25) rectangle (0.45,1.6);
+\node[font=\tiny] at (0,1.0) {\RL{موضع الاعتماد}};
+\draw[-{Latex},thick,blue!70] (-0.3,-1.2) .. controls (-0.9,0.2) and (-1.0,1.0) .. (-0.75,2.0);
+\draw[-{Latex},thick,blue!70] (0.3,-1.2) .. controls (0.9,0.2) and (1.0,1.0) .. (0.75,2.0);
+\node[font=\bfseries] at (0,-2.8) {\RL{الانحراف (اللام)}};
+\node[font=\scriptsize,align=center,anchor=north] at (0,-3.15) {\RL{الطرف ملتصق، والصوت}\\\RL{ ينحرف ويخرج من الجانبين}\\\RL{ (ل ر)}};
+\end{scope}
+\end{tikzpicture}
+\end{arfig}
+
+% ---------------------------------------------------------------------
+\subsection{الصفير}
+\textbf{لغةً}: صوت يشبه صوت الطائر. \textbf{اصطلاحًا}: \textbf{صوت زائد} يخرج من بين الثنايا وطرف اللسان عند النطق بأحد حروفه.
+\textbf{حروفه (٣)}: \jm{الصاد، الزاي، السين} \pg{١٤٤}.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|C{2cm}|C{4.5cm}|C{7.5cm}|}
+\hline\rowcolor{gray!15}\textbf{الحرف} & \textbf{يشبه صوت} & \textbf{قوته في الصفير}\\\hline
+ص & الإوزّ & \textbf{الأقوى}: لما فيها من استعلاء وإطباق وصفير\\\hline
+ز & النحل & تليها: لما فيها من جهر\\\hline
+س & الجراد & \textbf{الأضعف}: لكونها مهموسة؛ والهمس خفاء\\\hline
+\end{tabular}
+\end{center}
+\textbf{تنبيه دقيق من الكتاب} \pg{١٤٥}: على هذا ينبغي لك أن \textbf{تُظهر صفير السين أكثر من الزاي، وتظهر الزاي أكثر من الصاد}؛ لأن الضعيف يحتاج عناية أكبر حتى لا يضيع.
+
+\begin{tajriba}
+\aya{قُلْ أَعُوذُ بِرَبِّ النَّاسِ}{الناس: ١}: أسمع صفير السين في الوقف. \quad \aya{إِذَا زُلْزِلَتِ الْأَرْضُ زِلْزَالَهَا}{الزلزلة: ١}: الزاي ساكنة في «زِلْزَالَهَا». \quad \aya{وَالْعَصْرِ}{العصر: ١}.
+\end{tajriba}
+
+\begin{lahn}
+\textbf{اللثغة}: خروج السين كالثاء (اللسان بين الأسنان)، وهذا خطأ في المخرج يُذهب الصفير. و\textbf{العكس الشائع في العامية المصرية}: نطق الثاء سينًا \kl{ثُمَّ} \ensuremath{\leftarrow} «سُمَّ»، والذال زايًا \aya{ذَلِكَ الْكِتَابُ}{البقرة: ٢} \ensuremath{\leftarrow} «زَلِك»، والظاء زايًا مفخمة \kl{ظَلَمُوا} \ensuremath{\leftarrow} «زَلَموا». هنا أُضيف \textbf{صفير ليس في الحرف}، والثاء والذال والظاء لا صفير فيها؛ يجب أن يبرز طرف اللسان قليلًا بين الثنايا.
+\end{lahn}
+
+% ---------------------------------------------------------------------
+\subsection{القلقلة}\label{sec:qalqala}
+\textbf{لغةً}: الاضطراب. \textbf{اصطلاحًا}: \textbf{اضطراب الصوت عند النطق بالحرف حتى يُسمع له نبرة قوية}.
+\textbf{حروفها (٥)}: \jm{قُطْبُ جَدٍّ} (ق ط ب ج د) \pg{١٤٥}.
+
+\subsubsection*{لماذا هذه الحروف بالذات؟ (الاستنتاج من الجدول ٢×٣)}
+\begin{arfig}
+\begin{tikzpicture}
+\draw[very thick,c2,fill=c2!10] (-2.0,0) circle (2.9cm);
+\draw[very thick,c1,fill=c1!10,fill opacity=0.6] (2.0,0) circle (2.9cm);
+\node[font=\bfseries,c2!60!black] at (-3.2,2.5) {\RL{الشدة}};
+\node[font=\bfseries,c1!60!black] at (3.2,2.5) {\RL{الجهر}};
+\node[font=\LARGE] at (-3.4,0.5) {\RL{ك\quad ت}};
+\node[font=\scriptsize,align=center,anchor=north] at (-3.4,0) {\RL{شديدة مهموسة:}\\\RL{ بعد الحبس يجري النفس}\\\RL{ \ensuremath{\leftarrow} لا تحتاج قلقلة}};
+\node[font=\small,align=center] at (3.5,0) {\RL{باقي}\\\RL{ المجهورات}};
+\node[font=\large,red!60!black] at (0,0.7) {\RL{ق ط ب ج د}};
+\node[font=\large] at (0,0.05) {\RL{+ ء}};
+\node[font=\scriptsize,align=center,anchor=north] at (0,-0.4) {\RL{لا صوت يجري (شدة)}\\\RL{ ولا نفس يجري (جهر)}};
+\draw[-{Latex},thick] (0,-2.55) -- (0,-3.2);
+\node[draw,rounded corners,fill=yellow!20,align=center,font=\small] at (0,-3.85) {\RL{الحرف الساكن منها يكاد لا يُسمع!}\\\RL{ \ensuremath{\leftarrow} فنحتاج «نبرة» تكشفه = \textbf{القلقلة}}};
+\end{tikzpicture}
+\end{arfig}
+\begin{basit}
+القلقلة ليست زينة؛ هي \textbf{ضرورة}. حروف «قطب جد» مخرجها مقفول (شدة)، ونفسها محبوس (جهر). فإذا سكنت لم يبقَ ما يُظهرها إلا أن يُفتح المخرج فجأة فيخرج \textbf{صويت} خفيف. أما الهمزة فهي شديدة مجهورة أيضًا، لكنها ليست من حروف القلقلة.
+\end{basit}
+
+\subsubsection*{مراتب القلقلة \pg{١٤٥}}
+باعتبار الحروف: \textbf{أعلاها الطاء}، وأوسطها \textbf{الجيم}، وأدناها \textbf{الباقي (ق ب د)}. وباعتبار الحال أربع مراتب:
+\begin{arfig}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \i/\h/\nm/\ex in {0/4/{ساكن موقوف عليه مشدّد}/{﴿الْحَقُّ﴾، ﴿وَتَبَّ﴾},1/3/{ساكن موقوف عليه}/{﴿خَلَاقٍ﴾، ﴿أَحَدٌ﴾},2/2/{ساكن موصول (وسط الكلمة)}/{﴿خَلَقْنَا﴾، ﴿يَدْعُو﴾},3/0.7/{متحرك: أصل القلقلة فقط}/{﴿الْمُتَّقِينَ﴾}}{
+  \pgfmathsetmacro{\x}{(3-\i)*3.6}
+  \fill[barS!\the\numexpr 100-\i*20\relax] (\x-0.9,0) rectangle (\x+0.9,\h);
+  \node[font=\small\bfseries,align=center,text width=3.3cm] at (\x,-0.5) {\RL{\nm}};
+  \node[font=\small,ayacol,align=center] at (\x,-1.15) {\RL{\ex}};
+}
+\node[font=\small,align=center] at (10.8,4.4) {\RL{كمال القلقلة}};
+\node[font=\small] at (0,1.1) {\RL{غير كاملة}};
+\draw[-{Latex},thick] (-1.2,0) -- (-1.2,4.3) node[above,font=\scriptsize] {\RL{القوة}};
+\end{tikzpicture}
+\end{arfig}
+في المراتب الثلاث الأولى تكون القلقلة قد بلغت صفة الكمال. أما الرابعة (المتحرك) فلا يوجد فيه من القلقلة إلا \textbf{أصلها} فقط، مثل الغنة في النون والميم المظهرتين والمتحركتين \pg{١٤٥}.
+
+\subsubsection*{كيفية القلقلة (بأي حركة تُشبَّه؟) \pg{١٤٥–١٤٦}}
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|C{4cm}|C{10.5cm}|}
+\hline
+\textbf{القول الأول} & أنها أقرب إلى الفتح \textbf{مطلقًا}.\\\hline
+\cellcolor{green!8}\textbf{القول الثاني (الأرجح عند المؤلف)} & \cellcolor{green!8}أنها \textbf{تابعة لما قبلها}: \kl{أَقْرَبُ}: القاف بعد فتح \ensuremath{\leftarrow} قريبة من الفتح.\newline \kl{اقْرَأْ} (ابتداءً «اِقْ»): القاف بعد كسر \ensuremath{\leftarrow} قريبة من الكسر.\newline \kl{اقْتُلُوا} (ابتداءً «اُقْ»): القاف بعد ضم \ensuremath{\leftarrow} قريبة من الضم.\\\hline
+\end{tabular}
+\end{center}
+
+\begin{lahn}
+\begin{itemize}[itemsep=2pt]
+\item \textbf{تحويل القلقلة إلى حركة كاملة}: «أَقَرَب»، «يَجِعَلُون»… القلقلة صُوَيت قصير جدًّا، لا فتحة ولا كسرة كاملة.
+\item \textbf{إضافة همزة أو هاء بعدها}: «الحقّْءْ»، «أحدْهْ».
+\item \textbf{قلقلة ما ليس منها}: قلقلة التاء والكاف (هما مهموستان يجري نفسهما) — مثل \kl{أَنْعَمْتَ} و\kl{تَبَّتْ}؛ أو قلقلة الراء الساكنة.
+\item \textbf{ترك القلقلة} في الساكن الموصول: \kl{يَدْعُو}، \kl{يَبْغُونَ} فتكاد الدال والباء تختفيان.
+\item \textbf{قلقلة المتحرك} قلقلة كاملة كالساكن.
+\end{itemize}
+\end{lahn}
+
+% ---------------------------------------------------------------------
+\subsection{اللين}
+\textbf{لغةً}: السهولة. \textbf{اصطلاحًا}: \textbf{إخراج الحرف من مخرجه بسهولة وعدم كلفة على اللسان}.
+\textbf{حرفاه}: \textbf{الواو والياء الساكنتان المفتوح ما قبلهما}، مثل: \kl{خَوْفٍ}، \kl{بَيْتٍ} \pg{١٤٦}.
+
+\begin{arfig}
+\begin{tikzpicture}[b/.style={draw,rounded corners,minimum height=1cm,align=center,font=\small}]
+\node[b,fill=blue!8,text width=4cm] at (0,0) {\RL{\textbf{الحرف المتحرك}}\\\RL{ وَ / يَ — ليست لينة}};
+\node[b,fill=green!10,text width=4cm] at (5,0) {\RL{\textbf{حرف لين}}\\\RL{ ـَوْ ، ـَيْ}\\\RL{ \kl{خَوْف}، \kl{بَيْت}}};
+\node[b,fill=yellow!15,text width=4cm] at (10,0) {\RL{\textbf{حرف مد ولين}}\\\RL{ ـُو ، ـِي ، ـَا}\\\RL{ \kl{يَقُولُ}، \kl{قِيلَ}، \kl{قَالَ}}};
+\node[font=\scriptsize] at (2.5,1.25) {\RL{سكون + فتح قبله}};
+\node[font=\scriptsize] at (7.5,1.25) {\RL{سكون + حركة مجانسة}};
+\end{tikzpicture}
+\end{arfig}
+
+\begin{lahn}
+\textbf{خطأ مصري شائع جدًّا}: نطق \kl{بَيْتِ} «بِيت» أو «بِيْت» بكسرة ممالة (\textenglish{bēt})، و\kl{خَوْفٍ} «خُوف» (\textenglish{khōf}). الصواب: \textbf{فتحة خالصة على الحرف الأول ثم انتقال إلى الواو/الياء}: «بَـ+يْت» (\textenglish{bayt})، «خَـ+وْف» (\textenglish{khawf}).
+تدرّب على سورة قريش: \aya{لِإِيلَافِ قُرَيْشٍ}{قريش: ١}، \aya{رَبَّ هَذَا الْبَيْتِ}{قريش: ٣}، \aya{وَآمَنَهُمْ مِنْ خَوْفٍ}{قريش: ٤}.
+\end{lahn}
+
+% ---------------------------------------------------------------------
+\subsection{الانحراف}
+\textbf{لغةً}: الميل والعدول. \textbf{اصطلاحًا}: \textbf{الميل بالحرف بعد خروجه من مخرجه عند النطق به حتى يتصل بمخرج آخر}.
+\textbf{حرفاه}: \jm{اللام والراء}: \textbf{اللام} فيها انحراف إلى طرف اللسان (الصوت يخرج من جانبيه)، و\textbf{الراء} فيها انحراف إلى ظهر اللسان وميل قليل إلى جهة اللام \pg{١٤٦}.
+
+\begin{basit}
+لولا الانحراف لكانت اللام والراء من الحروف الشديدة (الصوت سينحبس)، أو من الرخوة؛ لكن الصوت «ينحرف» ويجد طريقًا جانبيًّا فيجري جزئيًّا — ولهذا كانا من حروف \textbf{التوسط}.
+\end{basit}
+
+% ---------------------------------------------------------------------
+\subsection{التكرير}
+\textbf{لغةً}: الإعادة. \textbf{اصطلاحًا}: \textbf{ارتعاد رأس اللسان عند النطق بالحرف}. \textbf{حرفه}: \jm{الراء} \pg{١٤٦}.
+
+\begin{qaida}[التكرير يُعرف ليُجتنب! \pg{١٤٧}]
+التكرير صفة ملازمة للراء بمعنى أنها \textbf{قابلة} له، \textbf{فيجب التحرز عنه}؛ لأن الغرض من معرفة هذه الصفة تركها، بمعنى عدم المبالغة فيها. وأكثر ما يظهر إذا كانت الراء \textbf{مشددة}: \kl{كَرَّةً}، \kl{مَرَّةٍ}، \aya{فَفِرُّوا إِلَى اللَّهِ}{الذاريات: ٥٠}. قال ابن الجزري: «وأخفِ تكريرًا إذا تُشدَّدُ».
+
+\textbf{وليس معنى إخفاء التكرير إعدامه بالكلية}؛ لأن ذلك يؤدي إلى حصر الصوت بين رأس اللسان واللثة كما في الطاء، وهذا خطأ لا يجوز. وإنما \textbf{يرتعد رأس اللسان ارتعادة واحدة خفيفة} حتى لا تنعدم الصفة.
+
+\textbf{طريق الخلاص}: أن يُلصق القارئ ظهر لسانه بأعلى حنكه بحيث لا يرتعد رأس اللسان كثيرًا.
+\end{qaida}
+
+\subsubsection*{شكل (٩): ثلاثة أشكال لنطق الراء (التلامس بين رأس اللسان واللثة)}
+\begin{arfig}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \yy/\nm/\cl in {0/{خطأ: مبالغة في التكرير «رررر»}/red!60!black,-1.6/{صواب: ارتعادة واحدة خفيفة}/green!40!black,-3.2/{خطأ: إعدام التكرير (حصر كالطاء)}/red!60!black}{
+  \draw[-{Latex}] (0,\yy) -- (8,\yy);
+  \node[font=\small\bfseries,\cl,anchor=west] at (8.3,\yy+0.35) {\RL{\nm}};
+}
+\foreach \x in {1,2.2,3.4,4.6} \fill[red!50] (\x,0) rectangle (\x+0.5,0.8);
+\fill[green!50!black!60] (1,-1.6) rectangle (1.6,-1.6+0.55);
+\fill[red!50] (1,-3.2) rectangle (6.5,-3.2+0.8);
+\node[font=\scriptsize] at (3.7,-2.8) {\RL{تلامس مستمر محكم}};
+\node[font=\scriptsize] at (-0.6,0.4) {\RL{تلامس}};
+\end{tikzpicture}
+\end{arfig}
+
+% ---------------------------------------------------------------------
+\subsection{التفشي}
+\textbf{لغةً}: الانتشار، وقيل الاتساع. \textbf{اصطلاحًا}: \textbf{انتشار خروج الريح بين اللسان والحنك الأعلى عند النطق بالحرف}.
+\textbf{حرفه}: \jm{الشين}؛ وسُمّيت متفشية لانتشار الريح في الفم عند النطق بها حتى تتصل بمخرج الظاء \pg{١٤٧}.
+
+\begin{tajriba}
+\aya{أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ}{الشرح: ١}: الشين ساكنة، فأعطها حقها من انتشار الريح، ولا تجعلها مضغوطة كأنها «تش».
+\end{tajriba}
+
+% ---------------------------------------------------------------------
+\subsection{الاستطالة}
+\textbf{لغةً}: الامتداد. \textbf{اصطلاحًا}: \textbf{امتداد الصوت من أول إحدى حافتي اللسان إلى آخرها}.
+\textbf{حرفها}: \jm{الضاد} \pg{١٤٧–١٤٨}.
+
+سُمّيت مستطيلة لاستطالة مخرجها حتى تتصل بمخرج اللام. \textbf{والفرق بين المستطيل والممدود}: المستطيل يجري الصوت في مخرجه \textbf{بقدر طوله} ولم يتجاوزه، والممدود (حروف المد) يجري الصوت في ذاته ولا ينقطع إلا بانقطاع الهواء؛ لأن مخرجه \textbf{مقدَّر} لا محقق \pg{١٤٨}.
+
+% ---------------------------------------------------------------------
+\subsection{الخفاء}
+\textbf{لغةً}: الاستتار. \textbf{اصطلاحًا}: \textbf{خفاء صوت الحرف عند النطق به}.
+\textbf{حروفه (٤)}: \textbf{حروف المد الثلاثة والهاء}، ويجمعها: \jm{هَاوِي} \pg{١٤٨}.
+
+\begin{basit}
+\begin{itemize}[itemsep=1pt]
+\item \textbf{حروف المد} خفية لاتساع مخرجها (لا يوجد نقطة يعتمد عليها الصوت) \ensuremath{\leftarrow} ولذلك \textbf{قُوِّيت بالمد} عند الهمز والسكون.
+\item \textbf{الهاء} خفية لأن صفاتها كلها ضعيفة (همس، رخاوة، استفال، انفتاح) \ensuremath{\leftarrow} ولذلك \textbf{قُوِّيت بالصلة} (مثل: \kl{إِنَّهُۥ كَانَ}).
+\end{itemize}
+\textbf{النتيجة العملية}: بيّن الهاء دائمًا، خصوصًا إذا جاورت هاءً أخرى أو حرف مد: \kl{وُجُوهُهُمْ}، \kl{عَلَيْهِمْ}، \kl{فِيهِ هُدًى}.
+\end{basit}
+
+% ---------------------------------------------------------------------
+\subsection{الغنة}
+\textbf{لغةً}: صوت له رنين في الخيشوم. \textbf{اصطلاحًا}: \textbf{صوت لذيذ مركّب في جسم النون والميم في كل الأحوال}.
+\textbf{حرفاها}: \jm{الميم والنون} (ويدخل فيها التنوين) \pg{١٤٨–١٤٩}.
+
+\begin{arfig}
+\begin{tikzpicture}[scale=0.85]
+\begin{scope}
+\clip (-0.6,-0.9) rectangle (6.5,4.5);
+\tractbase \tongueLow
+\end{scope}
+% الشفتان مغلقتان للميم
+\fill[tongue!80!black] (-0.2,1.75) rectangle (0.25,2.0);
+\draw[-{Latex},line width=2pt,c6] (5.6,-0.5) -- (5.75,1.6) .. controls (5.9,3.2) and (4.5,3.85) .. (2.5,3.85) .. controls (1,3.8) and (0.2,3.6) .. (-0.6,3.6);
+\node[c6,font=\bfseries,align=center] at (-1.7,3.6) {\RL{الصوت يخرج}\\\RL{ من الأنف}};
+\node[font=\small,align=center] at (-1.6,1.9) {\RL{الشفتان}\\\RL{ مغلقتان (م)}};
+\end{tikzpicture}
+\end{arfig}
+
+\begin{tajriba}
+\textbf{امسك أنفك} وانطق «أَمْ» أو «أَنْ» مع إطالة: ستجد الصوت \textbf{ينقطع}، لأن الغنة تخرج من الخيشوم. ثم جرّب «أَلْ» مع إمساك الأنف: لا يتأثر. هذا هو الدليل العملي على أن \textbf{الغنة صفة خاصة بالنون والميم}.
+\end{tajriba}
+
+وقد سبق في الكتاب الكلام على الغنة ومخرجها ومقاديرها ومراتبها عند حكم النون والميم المشددتين. وأقوى مراتبها: المشدد، ثم المدغم، ثم المخفى، ثم الساكن المظهر، ثم المتحرك (فيه أصل الغنة).
+
+% =====================================================================
+\section{القوة والضعف}\label{sec:qowwa}
+% =====================================================================
+\subsection{تقسيم الصفات \pg{١٥٢}}
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{|C{3.3cm}|C{11.5cm}|}
+\hline
+\cellcolor{sStrong}\textbf{صفات قوة (١١)} & الجهر، الشدة، الاستعلاء، الإطباق، الصفير، القلقلة، الانحراف، التكرير، التفشي، الاستطالة، الغنة\\\hline
+\cellcolor{sWeak}\textbf{صفات ضعف (٦)} & الهمس، الرخاوة، الاستفال، الانفتاح، اللين، الخفاء\\\hline
+\cellcolor{sNeutral}\textbf{لا قوة ولا ضعف (٣)} & الإذلاق، الإصمات، التوسط (البينية)\\\hline
+\end{tabular}
+\end{center}
+
+\begin{qaida}[قاعدة الحساب]
+\textbf{قوة الحرف} = بقدر ما فيه من صفات قوة، و\textbf{ضعفه} = بقدر ما فيه من صفات ضعف \pg{١٤٠}.
+عُدّ صفات القوة وصفات الضعف في الحرف ثم قارن:
+\begin{itemize}[itemsep=0pt]
+\item كلها قوة \ensuremath{\leftarrow} \textbf{أقوى} (الطاء وحدها).
+\item القوة أكثر \ensuremath{\leftarrow} \textbf{قوي} (٨: ب ج د ر ص ض ظ ق).
+\item متساويتان \ensuremath{\leftarrow} \textbf{متوسط} (٥: ء غ ل م ن).
+\item الضعف أكثر \ensuremath{\leftarrow} \textbf{ضعيف} (١٠: ت خ ذ ز س ش ع ك و ي المتحركتان أو اللينتان).
+\item كلها ضعف، أو ٤ ضعف وصفة قوة واحدة ومخرجه مقدّر \ensuremath{\leftarrow} \textbf{أضعف} (٧: ث ح ف ه + حروف المد).
+\end{itemize}
+\end{qaida}
+
+\subsubsection*{شكل (١٠): عدد صفات القوة (أعلى) والضعف (أسفل) لكل حرف}
+\begin{arfig}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[gray!60] (-0.4,0) -- (16.60,0);
+\draw[gray!25,densely dotted] (-0.4,0.45) -- (16.60,0.45);
+\draw[gray!25,densely dotted] (-0.4,-0.45) -- (16.60,-0.45);
+\draw[gray!25,densely dotted] (-0.4,0.90) -- (16.60,0.90);
+\draw[gray!25,densely dotted] (-0.4,-0.90) -- (16.60,-0.90);
+\draw[gray!25,densely dotted] (-0.4,1.35) -- (16.60,1.35);
+\draw[gray!25,densely dotted] (-0.4,-1.35) -- (16.60,-1.35);
+\draw[gray!25,densely dotted] (-0.4,1.80) -- (16.60,1.80);
+\draw[gray!25,densely dotted] (-0.4,-1.80) -- (16.60,-1.80);
+\draw[gray!25,densely dotted] (-0.4,2.25) -- (16.60,2.25);
+\draw[gray!25,densely dotted] (-0.4,-2.25) -- (16.60,-2.25);
+\fill[barS] (16.02,0) rectangle (16.38,2.25);
+\node[fill=catA,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (16.20,-2.75) {\RL{ط}};
+\fill[barS] (15.48,0) rectangle (15.84,1.35);
+\fill[barW] (15.48,0) rectangle (15.84,-0.90);
+\node[fill=catB,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (15.66,-2.75) {\RL{ب}};
+\fill[barS] (14.94,0) rectangle (15.30,1.35);
+\fill[barW] (14.94,0) rectangle (15.30,-0.90);
+\node[fill=catB,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (15.12,-2.75) {\RL{ج}};
+\fill[barS] (14.40,0) rectangle (14.76,1.35);
+\fill[barW] (14.40,0) rectangle (14.76,-0.90);
+\node[fill=catB,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (14.58,-2.75) {\RL{د}};
+\fill[barS] (13.86,0) rectangle (14.22,1.35);
+\fill[barW] (13.86,0) rectangle (14.22,-0.90);
+\node[fill=catB,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (14.04,-2.75) {\RL{ر}};
+\fill[barS] (13.32,0) rectangle (13.68,1.35);
+\fill[barW] (13.32,0) rectangle (13.68,-0.90);
+\node[fill=catB,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (13.50,-2.75) {\RL{ص}};
+\fill[barS] (12.78,0) rectangle (13.14,1.80);
+\fill[barW] (12.78,0) rectangle (13.14,-0.45);
+\node[fill=catB,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (12.96,-2.75) {\RL{ض}};
+\fill[barS] (12.24,0) rectangle (12.60,1.35);
+\fill[barW] (12.24,0) rectangle (12.60,-0.45);
+\node[fill=catB,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (12.42,-2.75) {\RL{ظ}};
+\fill[barS] (11.70,0) rectangle (12.06,1.80);
+\fill[barW] (11.70,0) rectangle (12.06,-0.45);
+\node[fill=catB,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (11.88,-2.75) {\RL{ق}};
+\fill[barS] (11.16,0) rectangle (11.52,0.90);
+\fill[barW] (11.16,0) rectangle (11.52,-0.90);
+\node[fill=catC,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (11.34,-2.75) {\RL{ء}};
+\fill[barS] (10.62,0) rectangle (10.98,0.90);
+\fill[barW] (10.62,0) rectangle (10.98,-0.90);
+\node[fill=catC,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (10.80,-2.75) {\RL{غ}};
+\fill[barS] (10.08,0) rectangle (10.44,0.90);
+\fill[barW] (10.08,0) rectangle (10.44,-0.90);
+\node[fill=catC,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (10.26,-2.75) {\RL{ل}};
+\fill[barS] (9.54,0) rectangle (9.90,0.90);
+\fill[barW] (9.54,0) rectangle (9.90,-0.90);
+\node[fill=catC,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (9.72,-2.75) {\RL{م}};
+\fill[barS] (9.00,0) rectangle (9.36,0.90);
+\fill[barW] (9.00,0) rectangle (9.36,-0.90);
+\node[fill=catC,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (9.18,-2.75) {\RL{ن}};
+\fill[barS] (8.46,0) rectangle (8.82,0.45);
+\fill[barW] (8.46,0) rectangle (8.82,-1.35);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (8.64,-2.75) {\RL{ت}};
+\fill[barS] (7.92,0) rectangle (8.28,0.45);
+\fill[barW] (7.92,0) rectangle (8.28,-1.35);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (8.10,-2.75) {\RL{خ}};
+\fill[barS] (7.38,0) rectangle (7.74,0.45);
+\fill[barW] (7.38,0) rectangle (7.74,-1.35);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (7.56,-2.75) {\RL{ذ}};
+\fill[barS] (6.84,0) rectangle (7.20,0.90);
+\fill[barW] (6.84,0) rectangle (7.20,-1.35);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (7.02,-2.75) {\RL{ز}};
+\fill[barS] (6.30,0) rectangle (6.66,0.45);
+\fill[barW] (6.30,0) rectangle (6.66,-1.80);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (6.48,-2.75) {\RL{س}};
+\fill[barS] (5.76,0) rectangle (6.12,0.45);
+\fill[barW] (5.76,0) rectangle (6.12,-1.80);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (5.94,-2.75) {\RL{ش}};
+\fill[barS] (5.22,0) rectangle (5.58,0.45);
+\fill[barW] (5.22,0) rectangle (5.58,-0.90);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (5.40,-2.75) {\RL{ع}};
+\fill[barS] (4.68,0) rectangle (5.04,0.45);
+\fill[barW] (4.68,0) rectangle (5.04,-1.35);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (4.86,-2.75) {\RL{ك}};
+\fill[barS] (4.14,0) rectangle (4.50,0.45);
+\fill[barW] (4.14,0) rectangle (4.50,-1.35);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (4.32,-2.75) {\RL{وَ}};
+\fill[barS] (3.60,0) rectangle (3.96,0.45);
+\fill[barW] (3.60,0) rectangle (3.96,-1.35);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (3.78,-2.75) {\RL{يَ}};
+\fill[barS] (3.06,0) rectangle (3.42,0.45);
+\fill[barW] (3.06,0) rectangle (3.42,-1.80);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (3.24,-2.75) {\RL{ـَوْ}};
+\fill[barS] (2.52,0) rectangle (2.88,0.45);
+\fill[barW] (2.52,0) rectangle (2.88,-1.80);
+\node[fill=catD,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (2.70,-2.75) {\RL{ـَيْ}};
+\fill[barW] (1.98,0) rectangle (2.34,-1.80);
+\node[fill=catE,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (2.16,-2.75) {\RL{ث}};
+\fill[barW] (1.44,0) rectangle (1.80,-1.80);
+\node[fill=catE,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (1.62,-2.75) {\RL{ح}};
+\fill[barW] (0.90,0) rectangle (1.26,-1.80);
+\node[fill=catE,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (1.08,-2.75) {\RL{ف}};
+\fill[barW] (0.36,0) rectangle (0.72,-2.25);
+\node[fill=catE,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (0.54,-2.75) {\RL{ه}};
+\fill[barS] (-0.18,0) rectangle (0.18,0.45);
+\fill[barW] (-0.18,0) rectangle (0.18,-1.80);
+\node[fill=catE,inner sep=1.5pt,minimum width=0.5cm,minimum height=0.6cm] at (0.00,-2.75) {\RL{ا}};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror}] (16.40,-3.15) -- (16.00,-3.15) node[midway,below=4pt,font=\small\bfseries] {\RL{أقوى}};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror}] (15.86,-3.15) -- (11.68,-3.15) node[midway,below=4pt,font=\small\bfseries] {\RL{قوي}};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror}] (11.54,-3.15) -- (8.98,-3.15) node[midway,below=4pt,font=\small\bfseries] {\RL{متوسط}};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror}] (8.84,-3.15) -- (2.50,-3.15) node[midway,below=4pt,font=\small\bfseries] {\RL{ضعيف}};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror}] (2.36,-3.15) -- (-0.20,-3.15) node[midway,below=4pt,font=\small\bfseries] {\RL{أضعف}};
+\node[barS!80!black,font=\small] at (8.10,3.0) {\RL{صفات قوة (فوق الخط)}};
+\node[barW!80!black,font=\small] at (8.10,2.55) {\RL{صفات ضعف (تحت الخط)}};
+\end{tikzpicture}
+\end{arfig}
+
+\subsection{الفائدة العملية: الإدغام الناقص}
+تذكّر الفائدة الثانية للصفات: ما له قوة ومزية لا يُدغم في غيره إدغامًا كاملًا لئلا تذهب مزيته \pg{١٣٧}. أمثلة:
+\begin{itemize}[itemsep=2pt]
+\item \aya{لَئِنْ بَسَطْتَ إِلَيَّ يَدَكَ}{المائدة: ٢٨}، \aya{أَحَطْتُ بِمَا لَمْ تُحِطْ بِهِ}{النمل: ٢٢}، \aya{مَا فَرَّطْتُمْ فِي يُوسُفَ}{يوسف: ٨٠}: الطاء الساكنة تُدغم في التاء \textbf{إدغامًا ناقصًا}، فيبقى \textbf{إطباق الطاء واستعلاؤها} ولا تُقلقل؛ لأن الطاء (الأقوى) لو ذابت كليًّا في التاء (الضعيفة) لضاعت مزيتها.
+\item \aya{أَلَمْ نَخْلُقْكُمْ مِنْ مَاءٍ مَهِينٍ}{المرسلات: ٢٠}: القاف في الكاف — فيها وجهان: الإدغام الكامل (وهو المقدّم)، والناقص مع إبقاء \textbf{استعلاء القاف}.
+\end{itemize}
+
+% =====================================================================
+\section{الجدول الشامل لصفات الحروف}
+% =====================================================================
+هذا الجدول يجمع جداول الكتاب الثلاثة \pg{١٥٠–١٥١}. الخلية الحمراء = صفة قوة، الزرقاء = صفة ضعف، الرمادية = محايدة. والعمود الأخير: درجة الحرف (عدد صفات القوة/عدد صفات الضعف).
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{|c|C{2.3cm}|C{1.15cm}|C{1.3cm}|C{1.45cm}|C{1.45cm}|C{1.3cm}|C{1.8cm}|C{1.75cm}|}
+\hline
+\rowcolor{gray!20}\textbf{\#} & \textbf{الحرف} & \textbf{١} & \textbf{٢} & \textbf{٣} & \textbf{٤} & \textbf{٥} & \textbf{بلا ضد} & \textbf{الدرجة}\\\hline
+\endhead
+1 & \textbf{الهمزة} & \cellcolor{sStrong}جهر & \cellcolor{sStrong}شدة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catC}متوسط (2/2)\\\hline
+2 & \textbf{الباء} & \cellcolor{sStrong}جهر & \cellcolor{sStrong}شدة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & \cellcolor{sStrong}قلقلة & \cellcolor{catB}قوي (3/2)\\\hline
+3 & \textbf{التاء} & \cellcolor{sWeak}همس & \cellcolor{sStrong}شدة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catD}ضعيف (1/3)\\\hline
+4 & \textbf{الثاء} & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catE}أضعف (0/4)\\\hline
+5 & \textbf{الجيم} & \cellcolor{sStrong}جهر & \cellcolor{sStrong}شدة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & \cellcolor{sStrong}قلقلة & \cellcolor{catB}قوي (3/2)\\\hline
+6 & \textbf{الحاء} & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catE}أضعف (0/4)\\\hline
+7 & \textbf{الخاء} & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sStrong}استعلاء & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catD}ضعيف (1/3)\\\hline
+8 & \textbf{الدال} & \cellcolor{sStrong}جهر & \cellcolor{sStrong}شدة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & \cellcolor{sStrong}قلقلة & \cellcolor{catB}قوي (3/2)\\\hline
+9 & \textbf{الذال} & \cellcolor{sStrong}جهر & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catD}ضعيف (1/3)\\\hline
+10 & \textbf{الراء} & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & \cellcolor{sStrong}انحراف، تكرير & \cellcolor{catB}قوي (3/2)\\\hline
+11 & \textbf{الزاي} & \cellcolor{sStrong}جهر & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & \cellcolor{sStrong}صفير & \cellcolor{catD}ضعيف (2/3)\\\hline
+12 & \textbf{السين} & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & \cellcolor{sStrong}صفير & \cellcolor{catD}ضعيف (1/4)\\\hline
+13 & \textbf{الشين} & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & \cellcolor{sStrong}تفشي & \cellcolor{catD}ضعيف (1/4)\\\hline
+14 & \textbf{الصاد} & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sStrong}استعلاء & \cellcolor{sStrong}إطباق & \cellcolor{sNeutral}إصمات & \cellcolor{sStrong}صفير & \cellcolor{catB}قوي (3/2)\\\hline
+15 & \textbf{الضاد} & \cellcolor{sStrong}جهر & \cellcolor{sWeak}رخاوة & \cellcolor{sStrong}استعلاء & \cellcolor{sStrong}إطباق & \cellcolor{sNeutral}إصمات & \cellcolor{sStrong}استطالة & \cellcolor{catB}قوي (4/1)\\\hline
+16 & \textbf{الطاء} & \cellcolor{sStrong}جهر & \cellcolor{sStrong}شدة & \cellcolor{sStrong}استعلاء & \cellcolor{sStrong}إطباق & \cellcolor{sNeutral}إصمات & \cellcolor{sStrong}قلقلة & \cellcolor{catA}أقوى (5/0)\\\hline
+17 & \textbf{الظاء} & \cellcolor{sStrong}جهر & \cellcolor{sWeak}رخاوة & \cellcolor{sStrong}استعلاء & \cellcolor{sStrong}إطباق & \cellcolor{sNeutral}إصمات & — & \cellcolor{catB}قوي (3/1)\\\hline
+18 & \textbf{العين} & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catD}ضعيف (1/2)\\\hline
+19 & \textbf{الغين} & \cellcolor{sStrong}جهر & \cellcolor{sWeak}رخاوة & \cellcolor{sStrong}استعلاء & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catC}متوسط (2/2)\\\hline
+20 & \textbf{الفاء} & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & — & \cellcolor{catE}أضعف (0/4)\\\hline
+21 & \textbf{القاف} & \cellcolor{sStrong}جهر & \cellcolor{sStrong}شدة & \cellcolor{sStrong}استعلاء & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & \cellcolor{sStrong}قلقلة & \cellcolor{catB}قوي (4/1)\\\hline
+22 & \textbf{الكاف} & \cellcolor{sWeak}همس & \cellcolor{sStrong}شدة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catD}ضعيف (1/3)\\\hline
+23 & \textbf{اللام} & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & \cellcolor{sStrong}انحراف & \cellcolor{catC}متوسط (2/2)\\\hline
+24 & \textbf{الميم} & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & \cellcolor{sStrong}غنة & \cellcolor{catC}متوسط (2/2)\\\hline
+25 & \textbf{النون} & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & \cellcolor{sStrong}غنة & \cellcolor{catC}متوسط (2/2)\\\hline
+26 & \textbf{الهاء} & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & \cellcolor{sWeak}خفاء & \cellcolor{catE}أضعف (0/5)\\\hline
+27 & \textbf{الواو المتحركة} & \cellcolor{sStrong}جهر & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catD}ضعيف (1/3)\\\hline
+28 & \textbf{الياء المتحركة} & \cellcolor{sStrong}جهر & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & \cellcolor{catD}ضعيف (1/3)\\\hline
+29 & \textbf{الواو اللينة} & \cellcolor{sStrong}جهر & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & \cellcolor{sWeak}لين & \cellcolor{catD}ضعيف (1/4)\\\hline
+30 & \textbf{الياء اللينة} & \cellcolor{sStrong}جهر & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & \cellcolor{sWeak}لين & \cellcolor{catD}ضعيف (1/4)\\\hline
+31 & \textbf{حروف المد (ا و ي)} & \cellcolor{sStrong}جهر & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & \cellcolor{sWeak}خفاء & \cellcolor{catE}أضعف (1/4)\\\hline
+\end{longtable}
+}
+
+\subsection{حروف متحدة في كل الصفات \pg{١٥٢}}
+إذا أمعنت النظر في الجدول وجدت حروفًا \textbf{متطابقة تمامًا في الصفات}، فلا يفرق بينها إلا \textbf{المخرج}:
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+ت و ك & ث و ح & ج و د & ذ و (و ي المتحركتان) & م و ن & و ي اللينتان & حروف المد الثلاثة\\\hline
+\end{tabular}
+\end{center}
+
+\subsection{ما الذي يفرّق بين الحرفين المتشابهين؟}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|C{1.8cm}|C{4.2cm}|C{8.8cm}|}
+\hline\rowcolor{gray!15}\textbf{الزوج} & \textbf{الفرق في المخرج؟} & \textbf{الفرق في الصفات}\\\hline
+ت / ط & لا (نفس المخرج) & الطاء: \textbf{جهر + استعلاء + إطباق + قلقلة}\\\hline
+د / ط & لا & الطاء: \textbf{استعلاء + إطباق}\\\hline
+ت / د & لا & الدال: \textbf{جهر + قلقلة}\\\hline
+س / ص & لا & الصاد: \textbf{استعلاء + إطباق}\\\hline
+س / ز & لا & الزاي: \textbf{جهر}\\\hline
+ث / ذ & لا & الذال: \textbf{جهر}\\\hline
+ذ / ظ & لا & الظاء: \textbf{استعلاء + إطباق}\\\hline
+ض / ظ & \textbf{نعم} & الضاد: \textbf{استطالة} (ويشتركان في الجهر، الرخاوة، الاستعلاء، الإطباق، الإصمات)\\\hline
+ك / ق & نعم (القاف أعمق) & القاف: \textbf{جهر + استعلاء + قلقلة}\\\hline
+ه / ح & نعم & الهاء: \textbf{خفاء} (والصفات المتضادة نفسها)\\\hline
+ء / ع & نعم & الهمزة: \textbf{شدة}، والعين: \textbf{توسط}\\\hline
+\end{tabular}
+\end{center}
+
+\subsection{تنبيه هام: الضاد والظاء \pg{١٥٥–١٥٦}}
+بعض الناس ينطقون الضاد ظاءً مع أن بينهما فرقًا من ناحيتي \textbf{المخرج} و\textbf{الصفة}:
+\begin{itemize}[itemsep=2pt]
+\item \textbf{المخرج}: الضاد من إحدى حافتي اللسان مع ما يليها من الأضراس العليا؛ والظاء من ظهر طرف اللسان مع أطراف الثنايا العليا.
+\item \textbf{الصفة}: يشتركان في خمس (الجهر، الرخاوة، الاستعلاء، الإطباق، الإصمات)، وتنفرد الضاد بـ\textbf{الاستطالة}.
+\end{itemize}
+ويجب على القارئ أن يميّز بينهما بحيث ينطق الضاد مستطيلة فيظهر امتداد الصوت عند ضغط حافة اللسان على ما يليها من الأضراس العليا. وقد ينقلب المعنى: \kl{الضَّالِّينَ} من الضلال (ضد الهدى)، و«الظالين» من «ظلّ يفعل» أي الدائمين، ومنه \aya{ظَلَّ وَجْهُهُ مُسْوَدًّا}{النحل: ٥٨}.
+تدرّب على: \aya{الَّذِي أَنْقَضَ ظَهْرَكَ}{الشرح: ٣} — ضاد ثم ظاء متجاورتان.
+
+\begin{mohandes}
+\textbf{ملاحظة للاطلاع (مسألة نقاش معاصرة):} كتب التجويد — ومنها هذا الكتاب — تصف الضاد بأنها \textbf{رخوة} مستطيلة قريبة في السمع من الظاء. وكثير من القرّاء المعاصرين (خصوصًا في مصر) ينطقون الضاد بانحباس للصوت يجعلها تُسمع قريبة من «دال مفخمة». وقد دار بين المعاصرين نقاش في هذا: فمنهم من ينتقد هذا النطق لمخالفته وصف الرخاوة في الكتب، ومنهم من يعتمد ما تلقّاه بالسند من مشايخه. والمحسوم عند الجميع: \textbf{لا تجعل الضاد ظاءً خالصة، ولا دالًا}، وخذ نطقها بالتلقي من شيخ متقن.
+\end{mohandes}
+
+% =====================================================================
+\section{كيف تستخرج صفات أي حرف بنفسك؟ \pg{١٤٩}}
+% =====================================================================
+هذه طريقة الكتاب، في شكل خوارزمية:
+
+\begin{arfig}
+\begin{tikzpicture}[
+  q/.style={draw,thick,rounded corners,fill=yellow!15,align=center,text width=5.2cm,minimum height=1cm,font=\small},
+  ys/.style={draw,fill=sStrong,rounded corners,font=\small,minimum width=2.2cm},
+  ns/.style={draw,fill=sWeak,rounded corners,font=\small,minimum width=2.2cm},
+  a/.style={-{Latex},thick}]
+\node[q] (q1) at (0,0) {\RL{هل الحرف في \textbf{«فحثه شخص سكت»}؟}};
+\node[ns] (y1) at (-4.6,0) {\RL{نعم \ensuremath{\leftarrow} مهموس}}; \node[ys] (n1) at (4.6,0) {\RL{لا \ensuremath{\leftarrow} مجهور}};
+\node[q] (q2) at (0,-1.6) {\RL{هل هو في \textbf{«أجد قط بكت»}؟ أو في \textbf{«لن عمر»}؟}};
+\node[ys] (y2) at (-4.6,-1.6) {\RL{الأولى \ensuremath{\leftarrow} شديد}}; \node[draw,fill=sNeutral,rounded corners,font=\small,align=center] (n2) at (4.6,-1.6) {\RL{الثانية \ensuremath{\leftarrow} متوسط}\\\RL{ وإلا \ensuremath{\leftarrow} رخو}};
+\node[q] (q3) at (0,-3.2) {\RL{هل هو في \textbf{«خص ضغط قظ»}؟}};
+\node[ys] (y3) at (-4.6,-3.2) {\RL{نعم \ensuremath{\leftarrow} مستعلٍ}}; \node[ns] (n3) at (4.6,-3.2) {\RL{لا \ensuremath{\leftarrow} مستفل}};
+\node[q] (q4) at (0,-4.8) {\RL{هل هو من \textbf{ص ض ط ظ}؟}};
+\node[ys] (y4) at (-4.6,-4.8) {\RL{نعم \ensuremath{\leftarrow} مطبق}}; \node[ns] (n4) at (4.6,-4.8) {\RL{لا \ensuremath{\leftarrow} منفتح}};
+\node[q] (q5) at (0,-6.4) {\RL{هل هو في \textbf{«فر من لب»}؟}};
+\node[draw,fill=sNeutral,rounded corners,font=\small,minimum width=2.2cm] (y5) at (-4.6,-6.4) {\RL{نعم \ensuremath{\leftarrow} مذلق}}; \node[draw,fill=sNeutral,rounded corners,font=\small,minimum width=2.2cm] (n5) at (4.6,-6.4) {\RL{لا \ensuremath{\leftarrow} مصمت}};
+\node[draw,thick,fill=green!12,rounded corners,align=center,text width=8cm,font=\small] (q6) at (0,-8.2) {\RL{الآن عندك \textbf{٥ صفات}. ثم ابحث في الصفات التسع التي لا ضد لها:}\\\RL{ ص ز س ق ط ب ج د، و ي اللينتان، ل ر ش ض، ه وحروف المد، م ن}};
+\foreach \i in {1,...,5}{\draw[a] (q\i) -- (y\i); \draw[a] (q\i) -- (n\i);}
+\draw[a] (q1) -- (q2); \draw[a] (q2) -- (q3); \draw[a] (q3) -- (q4); \draw[a] (q4) -- (q5); \draw[a] (q5) -- (q6);
+\end{tikzpicture}
+\end{arfig}
+
+\subsection{تطبيق: تحليل آية حرفًا حرفًا}
+\aya{أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ}{الشرح: ١}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{longtable}{|c|C{1.3cm}|C{1.05cm}|C{1.2cm}|C{1.35cm}|C{1.35cm}|C{1.2cm}|C{1.4cm}|C{3.1cm}|}
+\hline
+\rowcolor{gray!20}\textbf{الحرف} & \textbf{اسمه} & \textbf{١} & \textbf{٢} & \textbf{٣} & \textbf{٤} & \textbf{٥} & \textbf{بلا ضد} & \textbf{ملاحظة}\\\hline
+\endhead
+\Large أَ & الهمزة & \cellcolor{sStrong}جهر & \cellcolor{sStrong}شدة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & {\small }\\\hline
+\Large لَـ & اللام & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & انحراف & {\small }\\\hline
+\Large ـمْ & الميم & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & غنة & {\small ساكنة: غنة بمرتبتها}\\\hline
+\Large نَـ & النون & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & غنة & {\small }\\\hline
+\Large ـشْ & الشين & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & تفشي & {\small ساكنة: يظهر التفشي}\\\hline
+\Large ـرَ & الراء & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & انحراف، تكرير & {\small مفتوحة: تفخم}\\\hline
+\Large ـحْ & الحاء & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & {\small ساكنة: أظهر همسها}\\\hline
+\Large لَـ & اللام & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & انحراف & {\small }\\\hline
+\Large ـكَ & الكاف & \cellcolor{sWeak}همس & \cellcolor{sStrong}شدة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & {\small همس خفيف لأنها متحركة}\\\hline
+\Large صَـ & الصاد & \cellcolor{sWeak}همس & \cellcolor{sWeak}رخاوة & \cellcolor{sStrong}استعلاء & \cellcolor{sStrong}إطباق & \cellcolor{sNeutral}إصمات & صفير & {\small صفير + إطباق}\\\hline
+\Large ـدْ & الدال & \cellcolor{sStrong}جهر & \cellcolor{sStrong}شدة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & قلقلة & {\small ساكنة: قلقلة صغرى}\\\hline
+\Large ـرَ & الراء & \cellcolor{sStrong}جهر & \cellcolor{sNeutral}توسط & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إذلاق & انحراف، تكرير & {\small }\\\hline
+\Large ـكَ & الكاف & \cellcolor{sWeak}همس & \cellcolor{sStrong}شدة & \cellcolor{sWeak}استفال & \cellcolor{sWeak}انفتاح & \cellcolor{sNeutral}إصمات & — & {\small عند الوقف: همس واضح}\\\hline
+\end{longtable}
+}
+
+% =====================================================================
+\section{جدول اللحن: أخطاء الصفات الشائعة في مكان واحد}
+% =====================================================================
+{\small
+\renewcommand{\arraystretch}{1.35}
+\begin{longtable}{|C{1.2cm}|C{4.3cm}|C{2.6cm}|C{6.6cm}|}
+\hline
+\rowcolor{gray!20}\textbf{الحرف} & \textbf{الخطأ} & \textbf{الصفة الضائعة} & \textbf{التصحيح / المثال}\\\hline
+\endhead
+ت & تاء مكتومة بلا نفس، كالدال & الهمس & نفس خفيف بعدها: \kl{أَنْعَمْتَ}\\\hline
+ت ك & صوت سين بعد التاء، أو شين بعد الكاف & (مبالغة في الهمس) & نفس خالص بلا صفير\\\hline
+ت & تفخيمها قبل الطاء & الاستفال & \kl{تَطْمَئِنُّ}: التاء مرققة\\\hline
+س & تفخيمها لمجاورة المستعلي & الاستفال & \kl{الْمُسْتَقِيمَ}\\\hline
+ص & ترقيقها حتى تصير سينًا & الإطباق والاستعلاء & \kl{فَعَصَوْا} لا «فعسوا»\\\hline
+ظ & ترقيقها فتصير ذالًا أو زايًا & الإطباق والاستعلاء & \kl{مَحْظُورًا} لا «محذورًا»\\\hline
+ث ذ & نطقها سينًا وزايًا (عامية) & زيادة صفير ليس فيها & \kl{ثُمَّ}، \kl{ذَلِكَ}: طرف اللسان بين الثنايا\\\hline
+ض & جعلها ظاءً خالصة & الاستطالة (+ المخرج) & \kl{وَلَا الضَّالِّينَ}\\\hline
+ق ط ب ج د & ترك القلقلة في الساكن، أو تحويلها لحركة كاملة & القلقلة & \kl{يَدْعُو}، \kl{أَقْرَبُ}\\\hline
+ج & جعلها رخوة كالشامية & الشدة & انحباس ثم قلقلة: \kl{اجْتَبَاهُ}\\\hline
+ق & ترقيقها كالكاف & الاستعلاء & \kl{قَالَ}\\\hline
+ر & تكرارها «ررر» في المشدد & (إخفاء التكرير) & ارتعادة واحدة: \kl{كَرَّةً}\\\hline
+ش & ضغطها كأنها «تش» & التفشي & \kl{نَشْرَحْ}\\\hline
+ه & ابتلاعها وضعفها & (بيان الخفي) & \kl{وُجُوهُهُمْ}، \kl{فِيهِ هُدًى}\\\hline
+ـَوْ ـَيْ & إمالتها «بيت/خوف» بالعامية & اللين (فتح ما قبلها) & \kl{الْبَيْتِ}، \kl{خَوْفٍ}\\\hline
+م ن & ترك الغنة أو المبالغة فيها & الغنة & \kl{إِنَّ}، \kl{ثُمَّ}\\\hline
+ع & ضغطها ضغطًا يقطع الصوت & التوسط & \kl{نَعْبُدُ}\\\hline
+\end{longtable}
+}
+
+% =====================================================================
+\section{منظومة ابن الجزري في الصفات (للحفظ)}
+% =====================================================================
+من «المقدمة الجزرية»، كما أوردها الكتاب \pg{١٥٤}:
+\begin{center}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{|C{5.3cm}|C{5.3cm}|C{4.6cm}|}
+\hline
+صِفَاتُهَا جَهْرٌ وَرِخْوٌ مُسْتَفِلْ & مُنْفَتِحٌ مُصْمَتَةٌ وَالضِّدَّ قُلْ & \footnotesize الصفات الخمس الأساسية وأضدادها\\\hline
+مَهْمُوسُهَا فَحَثَّهُ شَخْصٌ سَكَتْ & شَدِيدُهَا لَفْظُ أَجِدْ قَطٍ بَكَتْ & \footnotesize الهمس ١٠ — الشدة ٨\\\hline
+وَبَيْنَ رِخْوٍ وَالشَّدِيدِ لِنْ عُمَرْ & وَسَبْعُ عُلْوٍ خُصَّ ضَغْطٍ قِظْ حَصَرْ & \footnotesize التوسط ٥ — الاستعلاء ٧\\\hline
+وَصَادُ ضَادٌ طَاءُ ظَاءٌ مُطْبَقَهْ & وَفِرَّ مِنْ لُبِّ الْحُرُوفِ الْمُذْلَقَهْ & \footnotesize الإطباق ٤ — الإذلاق ٦\\\hline
+صَفِيرُهَا صَادٌ وَزَايٌ سِينُ & قَلْقَلَةٌ قُطْبُ جَدٍ وَاللِّينُ & \footnotesize الصفير ٣ — القلقلة ٥\\\hline
+وَاوٌ وَيَاءٌ سُكِّنَا وَانْفَتَحَا & قَبْلَهُمَا وَالِانْحِرَافُ صُحِّحَا & \footnotesize اللين ٢\\\hline
+فِي اللَّامِ وَالرَّا وَبِتَكْرِيرٍ جُعِلْ & وَلِلتَّفَشِّي الشِّينُ ضَادًا اسْتَطِلْ & \footnotesize الانحراف ٢ — التكرير — التفشي — الاستطالة\\\hline
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{اختبر نفسك}
+% =====================================================================
+\begin{enumerate}[itemsep=4pt]
+\item ما الفرق بين الهمس والرخاوة؟ \hfill \textcolor{gray}{(الهمس: جريان \textbf{النفس}، يتعلق بالحنجرة. الرخاوة: جريان \textbf{الصوت}، يتعلق بالمخرج.)}
+\item لماذا لا تُقلقل الكاف مع أنها شديدة؟ \hfill \textcolor{gray}{(لأنها مهموسة: بعد الحبس يجري نفسها فيُسمع الحرف.)}
+\item حرفان من مخرج واحد يختلفان في الجهر فقط؟ \hfill \textcolor{gray}{(ث/ذ، س/ز، ت/د مع زيادة قلقلة الدال.)}
+\item لماذا الصاد أقوى المهموسات؟ \hfill \textcolor{gray}{(فيها استعلاء وإطباق وصفير.)}
+\item ما الحرف الوحيد ذو السبع صفات؟ اذكرها. \hfill \textcolor{gray}{(الراء: جهر، توسط، استفال، انفتاح، إذلاق، انحراف، تكرير.)}
+\item هل المطلوب في الراء التكرير؟ \hfill \textcolor{gray}{(لا؛ المطلوب إخفاؤه لا إعدامه: ارتعادة واحدة خفيفة.)}
+\item اذكر صفات: الباء، السين، الطاء، اللام، الهاء. \hfill \textcolor{gray}{(راجع الجدول الشامل.)}
+\item لماذا نطيل حروف المد ونصل هاء الضمير؟ \hfill \textcolor{gray}{(لأنها حروف خفية فقُوّيت بالمد والصلة.)}
+\item في ﴿بَسَطْتَ﴾ لماذا لا تُدغم الطاء إدغامًا كاملًا؟ \hfill \textcolor{gray}{(لأنها أقوى من التاء، فيبقى إطباقها واستعلاؤها.)}
+\item ما الفرق بين حرف اللين وحرف المد؟ \hfill \textcolor{gray}{(اللين: ساكن بعد فتح. المد: ساكن بعد حركة مجانسة.)}
+\end{enumerate}
+
+% =====================================================================
+\section*{مصادر للاستزادة}
+\addcontentsline{toc}{section}{مصادر للاستزادة}
+\begin{itemize}[itemsep=3pt]
+\item \textbf{الأساس}: عطية قابل نصر، «غاية المريد في علم التجويد»، باب صفات الحروف ص ١٣٧–١٥٦.
+\item محمد مكي نصر الجريسي، «نهاية القول المفيد في علم التجويد» — المرجع الذي ينقل عنه الكتاب أكثر هذا الباب.
+\item ابن الجزري، «المقدمة فيما على قارئ القرآن أن يعلمه» (المقدمة الجزرية)، باب الصفات.
+\item \textbf{مرئي}: د. أيمن رشدي سويد، سلسلة «صفات الحروف» (٢٧ مادة، منها: الجهر والهمس، الثمرة العملية للشدة والرخاوة، الاستعلاء، الإطباق، الصفير والتفشي، القلقلة، أخطاء تقع عند نطق القلقلة):\\ \url{https://midad.com/collection/55320}\\ وأيضًا صوتيًّا على شبكة الألوكة: \url{https://www.alukah.net/sharia/1264/}
+\item ملتقى أهل التفسير (\url{https://mtafsir.net}): نقاشات «هل للصفات ترتيب حال النطق بالحرف؟» (الشدة ثم الهمس في التاء والكاف)، و«أخطاء خفية في تجويد الآيات القرآنية».
+\end{itemize}
+
+\begin{tcolorbox}[colback=yellow!8,colframe=orange!70!black]
+\textbf{نصيحة أخيرة}: الصفات تُفهم بالعقل لكنها \textbf{تُضبط بالأذن}. بعد أن تفهم هذا الملف، اقرأ على شيخ متقن ولو سورة الفاتحة وقصار السور، واطلب منه أن يركّز على الصفات بالذات.
+\end{tcolorbox}
+
+\end{document}

@@ -39,6 +39,7 @@ async function route(session) {
   }
   loginView.hidden = true; adminView.hidden = false; logoutBtn.hidden = false;
   await refresh();
+  await checkImport();
 }
 
 $('loginForm').addEventListener('submit', async e => {
@@ -393,4 +394,95 @@ $('bulkGo').onclick = async () => {
   bulk = bulk.filter(g => g.status !== 'تم ✓');
   if (ok) await refresh();
   renderBulk();
+};
+
+// ---------------- استيراد الملفات الجاهزة (import/manifest.json) ----------------
+let manifest = null;
+
+async function checkImport() {
+  try {
+    const r = await fetch('/import/manifest.json', { cache: 'no-store' });
+    if (!r.ok) return;
+    manifest = await r.json();
+  } catch { return; }
+  renderImport();
+}
+
+function renderImport() {
+  if (!manifest?.items?.length) return;
+  const done = t => books.some(b => b.title === t);
+  $('importPanel').hidden = false;
+  $('importList').innerHTML = manifest.items.map((it, i) => `
+    <li>
+      <div class="grow"><strong>${esc(it.title)}</strong>
+        <div class="meta">${esc(it.category || 'بدون قسم')}${it.published === false ? ' · <span class="tag off">سيُرفع مخفيًّا</span>' : ''}</div></div>
+      <span class="meta" id="imp${i}">${done(it.title) ? 'موجود ✓' : ''}</span>
+    </li>`).join('');
+  const left = manifest.items.filter(it => !done(it.title)).length;
+  $('importGo').disabled = !left;
+  if (!left) msg($('importMsg'), 'كل الملفات موجودة في المكتبة ✓', true);
+}
+
+async function fileFromImport(path, name) {
+  const r = await fetch('/import/' + path, { cache: 'no-store' });
+  if (!r.ok) throw new Error('تعذّر تحميل ' + path);
+  const blob = await r.blob();
+  return new File([blob], name || path, { type: blob.type });
+}
+
+async function ensureCategory(name) {
+  if (!name) return null;
+  let c = categories.find(x => x.name === name);
+  if (c) return c.id;
+  const extra = manifest.categories?.find(x => x.name === name);
+  const maxOrder = Math.max(0, ...categories.map(x => x.sort_order));
+  const { data, error } = await sb.from('categories')
+    .insert({ name, description: extra?.description || null, sort_order: maxOrder + 1 })
+    .select().single();
+  if (error) throw error;
+  categories.push(data);
+  return data.id;
+}
+
+$('importGo').onclick = async () => {
+  const btn = $('importGo'), out = $('importMsg');
+  btn.disabled = true;
+  let ok = 0, failed = 0;
+  for (const [i, it] of manifest.items.entries()) {
+    const st = $('imp' + i);
+    if (books.some(b => b.title === it.title)) { st.textContent = 'موجود ✓'; continue; }
+    const uploaded = [];
+    try {
+      st.textContent = 'جارٍ الرفع…';
+      const row = {
+        title: it.title,
+        author: it.author || null,
+        description: it.description || null,
+        category_id: await ensureCategory(it.category),
+        sort_order: it.sort_order || 0,
+        published: it.published !== false,
+      };
+      if (it.pdf) {
+        const f = await fileFromImport(it.pdf, it.pdf_name);
+        row.file_path = await upload(f, 'pdf'); uploaded.push(row.file_path);
+        row.file_name = f.name; row.file_size = f.size;
+      }
+      if (it.source) {
+        const f = await fileFromImport(it.source, it.source_name);
+        row.source_path = await upload(f, 'source'); uploaded.push(row.source_path);
+        row.source_name = f.name; row.source_size = f.size;
+      }
+      const { data, error } = await sb.from('books').insert(row).select().single();
+      if (error) throw error;
+      books.push(data);
+      st.textContent = 'تم ✓'; ok++;
+    } catch (err) {
+      await removeFiles(...uploaded);
+      st.textContent = 'فشل: ' + (err.message || err); failed++;
+    }
+  }
+  msg(out, `تم استيراد ${ok}${failed ? ` — وفشل ${failed}، اضغط «استيراد» مرة أخرى لإعادة المحاولة` : ''}`, !failed);
+  await refresh();
+  renderImport();
+  btn.disabled = false;
 };
