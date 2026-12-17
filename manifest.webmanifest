@@ -1,0 +1,17 @@
+{
+  "name": "فسيلة — مكتبة القرآن والفقه",
+  "short_name": "فسيلة",
+  "description": "كتب ومذكرات في القرآن وعلومه والفقه، للقراءة والتحميل.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f4ec",
+  "theme_color": "#2f6b4f",
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

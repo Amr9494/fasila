@@ -1,0 +1,50 @@
+// عامل الخدمة: يجعل الموقع قابلًا للتثبيت كتطبيق، ويفتح الواجهة بسرعة.
+// الصفحات والأكواد: الشبكة أولًا ثم النسخة المحفوظة عند انقطاع الإنترنت.
+// ملفات PDF التي فُتحت للقراءة تُحفظ ليمكن قراءتها لاحقًا دون إنترنت.
+const VERSION = 'fasila-v1';
+const SHELL = [
+  '/', '/index.html', '/read.html',
+  '/css/style.css', '/js/app.js', '/js/common.js', '/js/config.js', '/js/reader.js', '/js/pwa.js',
+  '/assets/icon.svg', '/assets/icon-192.png', '/manifest.webmanifest',
+];
+const PDF_CACHE = 'fasila-pdfs';
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys => Promise.all(
+      keys.filter(k => k !== VERSION && k !== PDF_CACHE).map(k => caches.delete(k))
+    )).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // ملفات التخزين العامة في Supabase (PDF): من المحفوظ أولًا
+  if (url.pathname.includes('/storage/v1/object/public/') && url.pathname.endsWith('.pdf') && !url.search) {
+    e.respondWith(caches.open(PDF_CACHE).then(async c => {
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.status === 200) c.put(req, res.clone());
+      return res;
+    }));
+    return;
+  }
+
+  // ملفات الموقع نفسه: الشبكة أولًا
+  if (url.origin === location.origin && !url.pathname.startsWith('/admin')) {
+    e.respondWith(
+      fetch(req).then(res => {
+        if (res.ok) caches.open(VERSION).then(c => c.put(req, res.clone()));
+        return res;
+      }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('/')))
+    );
+  }
+});

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>إدارة فسيلة</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2f6b4f">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/"><span id="logo"></span><span class="brand-name">فسيلة</span></a>
+      <div class="header-actions">
+        <a class="btn btn-sm" href="/">عرض الموقع</a>
+        <button class="btn btn-sm" id="logout" hidden>خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" style="padding-top:22px">
+    <!-- تسجيل الدخول -->
+    <section class="panel login-box" id="loginView" hidden>
+      <h2>دخول المشرف</h2>
+      <form id="loginForm" class="form-grid">
+        <label class="field full">البريد الإلكتروني<input type="email" name="email" required autocomplete="username" dir="ltr"></label>
+        <label class="field full">كلمة المرور<input type="password" name="password" required autocomplete="current-password" dir="ltr"></label>
+        <div class="full"><button class="btn btn-primary" type="submit">دخول</button></div>
+      </form>
+      <div class="msg" id="loginMsg"></div>
+    </section>
+
+    <div id="adminView" hidden>
+      <!-- إضافة ملف -->
+      <section class="panel">
+        <h2>إضافة كتاب أو ملف</h2>
+        <form id="bookForm" class="form-grid">
+          <label class="field">العنوان *<input name="title" required></label>
+          <label class="field">المؤلف / الشيخ<input name="author"></label>
+          <label class="field">القسم
+            <select name="category_id" id="catSelect"></select>
+          </label>
+          <label class="field">الترتيب <span class="hint">رقم أصغر = يظهر أولًا</span><input name="sort_order" type="number" value="0"></label>
+          <label class="field full">وصف مختصر<textarea name="description"></textarea></label>
+          <label class="field">ملف PDF <span class="hint">للقراءة والتحميل</span>
+            <input name="pdf" type="file" accept="application/pdf,.pdf"></label>
+          <label class="field">الملف المصدر <span class="hint">‎.tex أو ‎.docx أو ‎.zip (مشروع LaTeX كامل)</span>
+            <input name="source" type="file" accept=".tex,.docx,.doc,.zip,application/zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+          <label class="field">صورة غلاف <span class="hint">اختيارية — JPG أو PNG</span>
+            <input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <label class="field" style="flex-direction:row;align-items:center;gap:8px;margin-top:22px">
+            <input type="checkbox" name="published" checked style="width:auto"> منشور (ظاهر للزوار)</label>
+          <div class="full row">
+            <button class="btn btn-primary" type="submit" id="saveBook">رفع وحفظ</button>
+          </div>
+        </form>
+        <div class="msg" id="bookMsg"></div>
+      </section>
+
+      <!-- الأقسام -->
+      <section class="panel">
+        <h2>الأقسام</h2>
+        <form id="catForm" class="row" style="margin-bottom:10px">
+          <input class="inline" name="name" placeholder="اسم القسم الجديد" required style="flex:1;min-width:180px;border:1px solid var(--line);border-radius:10px;padding:9px 12px">
+          <input class="inline" name="description" placeholder="وصف (اختياري)" style="flex:2;min-width:180px;border:1px solid var(--line);border-radius:10px;padding:9px 12px">
+          <button class="btn btn-primary" type="submit">إضافة قسم</button>
+        </form>
+        <ul class="list" id="catList"></ul>
+        <div class="msg" id="catMsg"></div>
+      </section>
+
+      <!-- الملفات -->
+      <section class="panel">
+        <h2>الملفات المرفوعة</h2>
+        <ul class="list" id="bookList"></ul>
+      </section>
+    </div>
+  </main>
+
+  <!-- نافذة التعديل -->
+  <dialog id="editDlg">
+    <div class="panel">
+      <h2>تعديل</h2>
+      <form id="editForm" class="form-grid">
+        <input type="hidden" name="id">
+        <label class="field">العنوان *<input name="title" required></label>
+        <label class="field">المؤلف / الشيخ<input name="author"></label>
+        <label class="field">القسم<select name="category_id" id="editCat"></select></label>
+        <label class="field">الترتيب<input name="sort_order" type="number"></label>
+        <label class="field full">وصف مختصر<textarea name="description"></textarea></label>
+        <label class="field">استبدال PDF <span class="hint" id="curPdf"></span><input name="pdf" type="file" accept="application/pdf,.pdf"></label>
+        <label class="field">استبدال الملف المصدر <span class="hint" id="curSrc"></span><input name="source" type="file" accept=".tex,.docx,.doc,.zip"></label>
+        <label class="field">استبدال الغلاف <span class="hint" id="curCover"></span><input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <label class="field" style="flex-direction:row;align-items:center;gap:8px;margin-top:22px">
+          <input type="checkbox" name="published" style="width:auto"> منشور</label>
+        <div class="full row">
+          <button class="btn btn-primary" type="submit" id="saveEdit">حفظ التعديلات</button>
+          <button class="btn" type="button" onclick="this.closest('dialog').close()">إلغاء</button>
+          <span style="flex:1"></span>
+          <button class="btn btn-sm btn-danger" type="button" id="rmPdf">حذف PDF</button>
+          <button class="btn btn-sm btn-danger" type="button" id="rmSrc">حذف المصدر</button>
+          <button class="btn btn-sm btn-danger" type="button" id="rmCover">حذف الغلاف</button>
+        </div>
+      </form>
+      <div class="msg" id="editMsg"></div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>فسيلة — مكتبة القرآن والفقه</title>
+  <meta name="description" content="فسيلة: مكتبة لكتب ومذكرات في القرآن وعلومه والفقه، للقراءة والتحميل.">
+  <meta name="theme-color" content="#2f6b4f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="فسيلة">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/" id="brand"><span id="logo"></span><span class="brand-name">فسيلة</span></a>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="ابحث عن كتاب أو مؤلف…" autocomplete="off">
+      </label>
+      <div class="header-actions">
+        <button class="btn btn-sm" id="installBtn" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>
+          تثبيت التطبيق
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>مكتبة القرآن والفقه</h1>
+      <p class="hadith">«إنْ قامتِ السَّاعةُ وفي يدِ أحدِكم فَسيلةٌ، فإنِ استطاعَ ألَّا تقومَ حتى يغرِسَها فلْيغرِسْها»</p>
+    </section>
+
+    <nav class="chips" id="chips" aria-label="الأقسام"></nav>
+    <p class="cat-desc" id="catDesc"></p>
+
+    <section class="grid" id="grid" aria-live="polite">
+      <div class="empty">جارٍ التحميل…</div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">فسيلة · <a href="/admin.html">دخول المشرف</a></div>
+  </footer>
+
+  <dialog id="iosHint">
+    <div class="panel">
+      <h2>تثبيت فسيلة على الآيفون والآيباد</h2>
+      <p>اضغط زر المشاركة <strong>⎋</strong> أسفل المتصفح Safari، ثم اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</p>
+      <div class="row"><button class="btn btn-primary" onclick="this.closest('dialog').close()">حسنًا</button></div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/pwa.js"></script>
+</body>
+</html>
