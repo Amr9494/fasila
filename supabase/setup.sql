@@ -10,7 +10,7 @@ create table if not exists public.admins (
 );
 
 -- (1) ضع بريدك هنا (نفس البريد الذي ستنشئ به حسابك في Authentication)
-insert into public.admins (email) values ('YOUR_EMAIL@example.com')
+insert into public.admins (email) values ('mm.amr94@gmail.com')
 on conflict do nothing;
 
 alter table public.admins enable row level security;
