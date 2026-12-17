@@ -78,7 +78,69 @@ async function renderPage(el) {
   canvas.height = Math.floor(vp.height);
   await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
   if (rendered.get(n) !== scale) return;   // تغيّر التكبير أثناء الرسم
-  el.replaceChildren(canvas);
+  el.querySelector('canvas')?.remove();
+  el.prepend(canvas);
+  if (!el.querySelector('.links')) addLinks(el, page);
+}
+
+// ---------- الروابط داخل الملف (الفهرس والإحالات) والروابط الخارجية ----------
+async function addLinks(el, page) {
+  const layer = document.createElement('div');
+  layer.className = 'links';
+  el.appendChild(layer);
+  let annots = [];
+  try { annots = await page.getAnnotations({ intent: 'display' }); } catch { return; }
+  const vp = page.getViewport({ scale: 1 });
+  for (const a of annots) {
+    if (a.subtype !== 'Link' || !a.rect) continue;
+    const [x1, y1, x2, y2] = vp.convertToViewportRectangle(a.rect);
+    const link = document.createElement('a');
+    link.style.left = `${(Math.min(x1, x2) / vp.width) * 100}%`;
+    link.style.top = `${(Math.min(y1, y2) / vp.height) * 100}%`;
+    link.style.width = `${(Math.abs(x2 - x1) / vp.width) * 100}%`;
+    link.style.height = `${(Math.abs(y2 - y1) / vp.height) * 100}%`;
+    if (a.url || a.unsafeUrl) {
+      const url = a.url || a.unsafeUrl;
+      if (!/^(https?:|mailto:)/i.test(url)) continue;
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.title = url;
+    } else if (a.dest) {
+      link.href = '#';
+      link.addEventListener('click', e => { e.preventDefault(); goToDest(a.dest); });
+    } else {
+      continue;
+    }
+    layer.appendChild(link);
+  }
+}
+
+async function goToDest(dest) {
+  try {
+    const explicit = typeof dest === 'string' ? await pdf.getDestination(dest) : dest;
+    if (!Array.isArray(explicit)) return;
+    const ref = explicit[0];
+    const index = typeof ref === 'object' && ref !== null ? await pdf.getPageIndex(ref) : +ref;
+    const el = pageEls[index];
+    if (!el) return;
+    // موضع الهدف داخل الصفحة (إن وُجد)
+    let frac = 0;
+    const mode = explicit[1]?.name;
+    let top = null;
+    if (mode === 'XYZ') top = explicit[3];
+    else if (mode === 'FitH' || mode === 'FitBH') top = explicit[2];
+    if (typeof top === 'number') {
+      const page = await pdf.getPage(index + 1);
+      const vp = page.getViewport({ scale: 1 });
+      const [, y] = vp.convertToViewportPoint(0, top);
+      frac = Math.max(0, Math.min(1, y / vp.height));
+    }
+    const elTop = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    box.scrollTo({ top: elTop + frac * el.clientHeight - 10 });
+  } catch (err) {
+    console.error(err);
+  }
 }
 
 const observer = new IntersectionObserver(entries => {
