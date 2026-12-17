@@ -15,6 +15,19 @@ let activeCat = params.get('cat') || 'all';
 const ICON_READ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>';
 const ICON_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>';
 
+// لون ونقش مميّز لكل قسم حسب ترتيبه
+const PALETTE = [
+  ['#2f6b4f', '#1f4d38'], ['#b8893b', '#6e4f1f'], ['#3f7d8c', '#22404f'], ['#8d5470', '#4a2c3b'],
+  ['#b5573a', '#6b2f1e'], ['#4f5fa8', '#2b3466'], ['#7a8a2e', '#454f16'], ['#5d6b78', '#323c45'],
+];
+function catIndex(id) { return categories.findIndex(c => c.id === id); }
+function catStyle(id) {
+  const i = catIndex(id);
+  if (i < 0) return { style: '--c:#6b746e;--c2:#3e4540', pat: 'pat-4' };
+  const [c, c2] = PALETTE[i % PALETTE.length];
+  return { style: `--c:${c};--c2:${c2}`, pat: `pat-${i % 6}` };
+}
+
 export function sourceLabel(name) {
   const ext = (name || '').split('.').pop().toLowerCase();
   if (ext === 'docx' || ext === 'doc') return 'Word';
@@ -50,9 +63,12 @@ function renderChips() {
   const count = id => books.filter(b => String(b.category_id) === String(id)).length;
   const items = [{ id: 'all', name: 'الكل', n: books.length },
     ...categories.map(c => ({ id: String(c.id), name: c.name, n: count(c.id) }))];
-  chips.innerHTML = items.map(i =>
-    `<button class="chip ${i.id === activeCat ? 'active' : ''}" data-id="${i.id}">
-       ${esc(i.name)}<span class="count">${fmtNum(i.n)}</span></button>`).join('');
+  chips.innerHTML = items.map(i => {
+    const st = i.id === 'all' ? '' : ` style="${catStyle(+i.id).style}"`;
+    const dot = i.id === 'all' ? '' : '<span class="dot"></span>';
+    return `<button class="chip ${i.id === activeCat ? 'active' : ''}" data-id="${i.id}"${st}>
+       ${dot}${esc(i.name)}<span class="count">${fmtNum(i.n)}</span></button>`;
+  }).join('');
   const cat = categories.find(x => String(x.id) === activeCat);
   catDesc.textContent = cat?.description || '';
 }
@@ -78,16 +94,23 @@ function render() {
   if (term) list = list.filter(b =>
     normalize(`${b.title} ${b.author || ''} ${b.description || ''} ${catName(b.category_id)}`).includes(term));
 
+  // الترتيب: حسب ترتيب الأقسام، ثم ترتيب الملف داخل القسم، ثم الأحدث
+  const rank = b => { const i = catIndex(b.category_id); return i < 0 ? 1e6 : i; };
+  list = [...list].sort((a, b) =>
+    rank(a) - rank(b) || (a.sort_order || 0) - (b.sort_order || 0) ||
+    String(b.created_at).localeCompare(String(a.created_at)));
+
   if (!list.length) {
     grid.innerHTML = `<div class="empty">${term ? 'لا توجد نتائج مطابقة للبحث.' : 'لا توجد ملفات في هذا القسم بعد.'}</div>`;
     return;
   }
 
   grid.innerHTML = list.map(b => {
-    const tone = b.id % 4;
+    const cs = catStyle(b.category_id);
+    const badge = activeCat === 'all' && b.category_id ? `<span class="cat-badge">${esc(catName(b.category_id))}</span>` : '';
     const cover = b.cover_path
       ? `<div class="cover has-img"><img src="${esc(publicUrl(b.cover_path))}" alt="" loading="lazy"></div>`
-      : `<div class="cover tone-${tone}"><div class="cover-title">${esc(b.title)}</div></div>`;
+      : `<div class="cover ${cs.pat}">${badge}<div class="cover-title">${esc(b.title)}</div></div>`;
     const actions = [];
     if (b.file_path) {
       actions.push(`<a class="btn btn-primary" href="/read.html?id=${b.id}">${ICON_READ} قراءة</a>`);
@@ -96,7 +119,7 @@ function render() {
     if (b.source_path) {
       actions.push(`<button class="btn" data-dl="src" data-id="${b.id}">${ICON_DL} ${sourceLabel(b.source_name)} <small>${fmtSize(b.source_size)}</small></button>`);
     }
-    return `<article class="card">
+    return `<article class="card" style="${cs.style}">
       ${cover}
       <div class="card-body">
         ${activeCat === 'all' && b.category_id ? `<div class="card-cat">${esc(catName(b.category_id))}</div>` : ''}
