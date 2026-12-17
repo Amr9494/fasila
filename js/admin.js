@@ -65,7 +65,7 @@ async function refresh() {
 function fillCatSelects() {
   const opts = '<option value="">— بدون قسم —</option>' +
     categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  for (const sel of [$('catSelect'), $('editCat')]) {
+  for (const sel of [$('catSelect'), $('editCat'), $('bulkCatAll'), ...document.querySelectorAll('.bulk-cat')]) {
     const v = sel.value;
     sel.innerHTML = opts;
     if (v) sel.value = v;
@@ -309,3 +309,88 @@ $('catList').addEventListener('click', async e => {
     await refresh();
   }
 });
+
+// ---------------- الرفع الجماعي ----------------
+let bulk = [];   // [{key, title, pdf, src, status}]
+
+function baseName(name) { return name.replace(/\.[^.]+$/, ''); }
+function niceTitle(base) { return base.replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+$('bulkFiles').addEventListener('change', e => {
+  const groups = new Map();
+  for (const f of e.target.files) {
+    const ext = f.name.split('.').pop().toLowerCase();
+    const key = baseName(f.name).toLowerCase();
+    const g = groups.get(key) || { key, title: niceTitle(baseName(f.name)), pdf: null, src: null, status: '' };
+    if (ext === 'pdf') g.pdf = f; else g.src = f;
+    groups.set(key, g);
+  }
+  bulk = [...groups.values()];
+  renderBulk();
+});
+
+function renderBulk() {
+  const catOpts = '<option value="">— بدون قسم —</option>' +
+    categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('bulkList').innerHTML = bulk.map((g, i) => `
+    <li data-i="${i}">
+      <input class="inline grow bulk-title" value="${esc(g.title)}" aria-label="العنوان">
+      <select class="inline bulk-cat" aria-label="القسم" data-v="${g.cat || ''}">${catOpts}</select>
+      <span class="meta">${g.pdf ? '<span class="tag">PDF</span>' : ''}${g.src ? `<span class="tag">${esc(g.src.name.split('.').pop())}</span>` : ''}</span>
+      <span class="meta bulk-status">${esc(g.status)}</span>
+      <button class="btn btn-sm btn-danger" data-rm>✕</button>
+    </li>`).join('');
+  $('bulkActions').hidden = !bulk.length;
+  const all = $('bulkCatAll').value;
+  document.querySelectorAll('.bulk-cat').forEach(s => (s.value = s.dataset.v || all || ''));
+}
+
+$('bulkCatAll').addEventListener('change', e => {
+  document.querySelectorAll('.bulk-cat').forEach(s => (s.value = e.target.value));
+});
+
+$('bulkList').addEventListener('click', e => {
+  if (!e.target.closest('[data-rm]')) return;
+  bulk.splice(+e.target.closest('li').dataset.i, 1);
+  renderBulk();
+});
+
+$('bulkClear').onclick = () => { bulk = []; $('bulkFiles').value = ''; renderBulk(); msg($('bulkMsg'), ''); };
+
+$('bulkGo').onclick = async () => {
+  const btn = $('bulkGo'), out = $('bulkMsg');
+  const rows = [...document.querySelectorAll('#bulkList li')];
+  btn.disabled = true;
+  let ok = 0, failed = 0;
+  for (const li of rows) {
+    const g = bulk[+li.dataset.i];
+    if (g.status === 'تم ✓') continue;
+    const status = li.querySelector('.bulk-status');
+    g.title = li.querySelector('.bulk-title').value.trim() || g.title;
+    g.cat = li.querySelector('.bulk-cat').value;
+    const uploaded = [];
+    try {
+      checkSizes(g.pdf, g.src);
+      status.textContent = 'جارٍ الرفع…';
+      const row = {
+        title: li.querySelector('.bulk-title').value.trim() || g.title,
+        category_id: li.querySelector('.bulk-cat').value ? +li.querySelector('.bulk-cat').value : null,
+        published: true,
+      };
+      if (g.pdf) { row.file_path = await upload(g.pdf, 'pdf'); uploaded.push(row.file_path); row.file_name = g.pdf.name; row.file_size = g.pdf.size; }
+      if (g.src) { row.source_path = await upload(g.src, 'source'); uploaded.push(row.source_path); row.source_name = g.src.name; row.source_size = g.src.size; }
+      const { error } = await sb.from('books').insert(row);
+      if (error) throw error;
+      g.status = 'تم ✓'; status.textContent = g.status; ok++;
+    } catch (err) {
+      await removeFiles(...uploaded);
+      g.status = 'فشل: ' + (err.message || err); status.textContent = g.status; failed++;
+    }
+  }
+  btn.disabled = false;
+  msg(out, `تم رفع ${ok}${failed ? ` — وفشل ${failed} (انظر السبب بجانب كل ملف)` : ''}`, !failed);
+  // أبقِ الصفوف الفاشلة فقط لإعادة المحاولة
+  bulk = bulk.filter(g => g.status !== 'تم ✓');
+  if (ok) await refresh();
+  renderBulk();
+};

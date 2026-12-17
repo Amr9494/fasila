@@ -60,6 +60,22 @@
         <div class="msg" id="bookMsg"></div>
       </section>
 
+      <!-- رفع جماعي -->
+      <section class="panel">
+        <h2>رفع عدة ملفات مرة واحدة</h2>
+        <p class="meta" style="margin-top:-6px">اختر كل الملفات معًا. ملف PDF وملفه المصدر بنفس الاسم (مثل <span dir="ltr">fiqh.pdf</span> و<span dir="ltr">fiqh.tex</span>) يصيران كتابًا واحدًا. عدّل العنوان والقسم لكل كتاب ثم اضغط «رفع الكل».</p>
+        <div class="row">
+          <input type="file" id="bulkFiles" multiple accept=".pdf,.tex,.docx,.doc,.zip">
+          <label class="row" style="gap:6px">القسم للجميع: <select id="bulkCatAll" style="border:1px solid var(--line);border-radius:10px;padding:7px 10px"></select></label>
+        </div>
+        <ul class="list" id="bulkList" style="margin-top:10px"></ul>
+        <div class="row" id="bulkActions" hidden style="margin-top:10px">
+          <button class="btn btn-primary" id="bulkGo">رفع الكل</button>
+          <button class="btn" id="bulkClear">إلغاء</button>
+        </div>
+        <div class="msg" id="bulkMsg"></div>
+      </section>
+
       <!-- الأقسام -->
       <section class="panel">
         <h2>الأقسام</h2>
