@@ -15,7 +15,7 @@ let activeCat = params.get('cat') || 'all';
 const ICON_READ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>';
 const ICON_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>';
 
-// لون ونقش مميّز لكل قسم حسب ترتيبه
+// لون مميّز لكل قسم حسب ترتيبه
 const PALETTE = [
   ['#2f6b4f', '#1f4d38'], ['#b8893b', '#6e4f1f'], ['#3f7d8c', '#22404f'], ['#8d5470', '#4a2c3b'],
   ['#b5573a', '#6b2f1e'], ['#4f5fa8', '#2b3466'], ['#7a8a2e', '#454f16'], ['#5d6b78', '#323c45'],
@@ -23,9 +23,9 @@ const PALETTE = [
 function catIndex(id) { return categories.findIndex(c => c.id === id); }
 function catStyle(id) {
   const i = catIndex(id);
-  if (i < 0) return { style: '--c:#6b746e;--c2:#3e4540', pat: 'pat-4' };
+  if (i < 0) return { style: '--c:#6b746e;--c2:#3e4540' };
   const [c, c2] = PALETTE[i % PALETTE.length];
-  return { style: `--c:${c};--c2:${c2}`, pat: `pat-${i % 6}` };
+  return { style: `--c:${c};--c2:${c2}` };
 }
 
 export function sourceLabel(name) {
@@ -110,7 +110,7 @@ function render() {
     const badge = activeCat === 'all' && b.category_id ? `<span class="cat-badge">${esc(catName(b.category_id))}</span>` : '';
     const cover = b.cover_path
       ? `<div class="cover has-img"><img src="${esc(publicUrl(b.cover_path))}" alt="" loading="lazy"></div>`
-      : `<div class="cover ${cs.pat}">${badge}<div class="cover-title">${esc(b.title)}</div></div>`;
+      : `<div class="cover">${badge}<div class="cover-title">${esc(b.title)}</div></div>`;
     const actions = [];
     if (b.file_path) {
       actions.push(`<a class="btn btn-primary" href="/read.html?id=${b.id}">${ICON_READ} قراءة</a>`);
