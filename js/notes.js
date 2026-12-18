@@ -15,10 +15,18 @@ export const COLORS = {
   b: { bg: 'rgba(60,140,255,.33)', solid: '#2f7be0', name: 'أزرق' },
 };
 
-export function setupNotes({ bookId, pageEls, box }) {
+export const INK = { k: '#222222', b: '#1e5bd8', r: '#d63c3c', g: '#2e9e4f' };
+const SIZES = { s: 0.0016, m: 0.003, l: 0.006 };       // سُمك الخط كنسبة من عرض الصفحة
+const NS = 'http://www.w3.org/2000/svg';
+
+export function setupNotes({ bookId, pageEls, box, ratio = 1.414 }) {
   const KEY = `fasila-notes-${bookId}`;
   let items = [];   // {id,p,t:'h',r:[[x,y,w,h]…],note?} | {id,p,t:'n',x,y,text}
   let updated = 0, admin = false, syncTimer = null;
+  // ---------- إعدادات القلم ----------
+  const prefs = (() => { try { return JSON.parse(localStorage.getItem('fasila-pen') || '{}'); } catch { return {}; } })();
+  let pen = false, tool = 'pen', inkColor = prefs.c || 'b', inkSize = prefs.s || 'm', finger = !!prefs.f;
+  const savePrefs = () => { try { localStorage.setItem('fasila-pen', JSON.stringify({ c: inkColor, s: inkSize, f: finger })); } catch {} };
   let lastColor = 'y';
   try { lastColor = localStorage.getItem('fasila-hl-color') || 'y'; } catch {}
 
@@ -63,9 +71,17 @@ export function setupNotes({ bookId, pageEls, box }) {
     if (!hl) {
       hl = document.createElement('div'); hl.className = 'hls';
       el.insertBefore(hl, el.querySelector('canvas')?.nextSibling || el.firstChild);
+      const ink = document.createElementNS(NS, 'svg');
+      ink.setAttribute('class', 'ink');
+      ink.setAttribute('viewBox', `0 0 1 ${ratio}`);
+      ink.setAttribute('preserveAspectRatio', 'none');
+      el.appendChild(ink);
       nt = document.createElement('div'); nt.className = 'notes';
       el.appendChild(nt);
+      const cap = document.createElement('div'); cap.className = 'inkcap';
+      el.appendChild(cap);
       bindPage(el);
+      bindInk(el, cap, ink);
     }
     return { hl, nt };
   }
@@ -74,8 +90,18 @@ export function setupNotes({ bookId, pageEls, box }) {
     const el = pageEls[n - 1]; if (!el) return;
     const { hl, nt } = layers(el);
     hl.innerHTML = ''; nt.innerHTML = '';
+    const ink = el.querySelector('svg.ink'); ink.innerHTML = '';
     for (const it of items) {
       if (it.p !== n) continue;
+      if (it.t === 'd') {
+        const path = document.createElementNS(NS, 'path');
+        path.dataset.id = it.id;
+        path.setAttribute('d', pathD(it.pts));
+        path.setAttribute('stroke', INK[it.c] || INK.k);
+        path.setAttribute('stroke-width', it.w || SIZES.m);
+        ink.appendChild(path);
+        continue;
+      }
       if (it.t === 'h') {
         for (const [x, y, w, h] of it.r) {
           const d = document.createElement('div');
@@ -143,6 +169,80 @@ export function setupNotes({ bookId, pageEls, box }) {
     items = items.filter(i => i.id !== id);
     save(); if (it) drawPage(it.p);
   }
+
+  // ---------- الرسم بالقلم ----------
+  function pathD(pts) {
+    const P = pts.map(([x, y]) => [x, y * ratio]);
+    const f = v => v.toFixed(5);
+    if (P.length < 2) return `M${f(P[0][0])} ${f(P[0][1])}l0.0001 0`;
+    let d = `M${f(P[0][0])} ${f(P[0][1])}`;
+    for (let i = 1; i < P.length - 1; i++) {
+      const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2;
+      d += `Q${f(P[i][0])} ${f(P[i][1])} ${f(mx)} ${f(my)}`;
+    }
+    const L = P[P.length - 1];
+    return d + `L${f(L[0])} ${f(L[1])}`;
+  }
+
+  function bindInk(el, cap, svg) {
+    const n = +el.dataset.n;
+    let cur = null;
+    const pos = (e, b) => [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height];
+    const erase = e => {
+      const b = el.getBoundingClientRect();
+      const hit = items.filter(it => it.t === 'd' && it.p === n &&
+        it.pts.some(([x, y]) => Math.hypot(b.left + x * b.width - e.clientX, b.top + y * b.height - e.clientY) < 14));
+      if (hit.length) { items = items.filter(i => !hit.includes(i)); save(); drawPage(n); }
+    };
+    cap.addEventListener('pointerdown', e => {
+      if (!pen) return;
+      if (e.pointerType === 'touch' && !finger) return;        // الإصبع للتمرير فقط
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      try { cap.setPointerCapture(e.pointerId); } catch {}
+      if (tool === 'erase') { cur = { erase: true }; erase(e); return; }
+      const b = el.getBoundingClientRect();
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('stroke', INK[inkColor]);
+      path.setAttribute('stroke-width', SIZES[inkSize]);
+      svg.appendChild(path);
+      cur = { pts: [pos(e, b)], path };
+      path.setAttribute('d', pathD(cur.pts));
+    });
+    cap.addEventListener('pointermove', e => {
+      if (!cur) return;
+      e.preventDefault();
+      if (cur.erase) { erase(e); return; }
+      const b = el.getBoundingClientRect();
+      const evs = e.getCoalescedEvents?.() || [];
+      for (const ev of (evs.length ? evs : [e])) {
+        const p = pos(ev, b), last = cur.pts[cur.pts.length - 1];
+        if (Math.hypot((p[0] - last[0]) * b.width, (p[1] - last[1]) * b.height) >= 1.2) cur.pts.push(p);
+      }
+      cur.path.setAttribute('d', pathD(cur.pts));
+    });
+    const end = e => {
+      if (!cur) return;
+      const c = cur; cur = null;
+      if (c.erase) return;
+      c.path.remove();
+      const pts = c.pts.map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)]);
+      if (pts.length === 1) pts.push([...pts[0]]);
+      items.push({ id: uid(), p: n, t: 'd', c: inkColor, w: SIZES[inkSize], pts });
+      save(); drawPage(n);
+    };
+    cap.addEventListener('pointerup', end);
+    cap.addEventListener('pointercancel', () => { if (cur?.path) cur.path.remove(); cur = null; });
+    cap.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  // القلم (الستايلس) لا يمرّر الصفحة أبدًا، والإصبع يمرّرها
+  const blockStylus = e => {
+    const t = e.touches[0];
+    if (pen && !finger && t && t.touchType === 'stylus' && e.cancelable) e.preventDefault();
+  };
+  box.addEventListener('touchstart', blockStylus, { passive: false });
+  box.addEventListener('touchmove', blockStylus, { passive: false });
 
   // ---------- تحويل التحديد إلى مستطيلات ----------
   function selectionRects() {
@@ -305,11 +405,60 @@ export function setupNotes({ bookId, pageEls, box }) {
   document.body.appendChild(panel);
   const listEl = panel.querySelector('.list');
   listBtn.onclick = () => { panel.classList.toggle('open'); renderList(); };
+
+  // زر القلم وشريط أدواته
+  const penBtn = document.createElement('button');
+  penBtn.className = 'btn'; penBtn.id = 'penBtn'; penBtn.textContent = '✍ قلم';
+  document.querySelector('.reader-bar').insertBefore(penBtn, listBtn);
+  const tools = document.createElement('div');
+  tools.className = 'pen-tools';
+  tools.innerHTML = `
+    <button data-tool="pen" title="قلم">✍</button>
+    <button data-tool="erase" title="ممحاة">⌫</button>
+    <span class="sep"></span>
+    ${Object.keys(INK).map(c => `<button class="idot" data-c="${c}" style="background:${INK[c]}" aria-label="لون"></button>`).join('')}
+    <span class="sep"></span>
+    ${['s', 'm', 'l'].map((k, i) => `<button class="isize" data-s="${k}" aria-label="سُمك"><i style="width:${4 + i * 3}px;height:${4 + i * 3}px"></i></button>`).join('')}
+    <span class="sep"></span>
+    <button data-undo title="تراجع">↶</button>
+    <button data-finger title="السماح للإصبع بالرسم">☝</button>
+    <button data-done class="done">تم</button>`;
+  document.body.appendChild(tools);
+  function refreshTools() {
+    tools.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
+    tools.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === inkColor));
+    tools.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === inkSize));
+    tools.querySelector('[data-finger]').classList.toggle('on', finger);
+    document.body.classList.toggle('finger', finger);
+    document.body.classList.toggle('erase', tool === 'erase');
+  }
+  function setPen(on) {
+    pen = on;
+    document.body.classList.toggle('pen', on);
+    tools.classList.toggle('open', on);
+    penBtn.classList.toggle('on', on);
+    if (on) { hidePop(); getSelection()?.removeAllRanges(); }
+    refreshTools();
+  }
+  penBtn.onclick = () => setPen(!pen);
+  tools.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tool) tool = b.dataset.tool;
+    else if (b.dataset.c) { inkColor = b.dataset.c; tool = 'pen'; }
+    else if (b.dataset.s) { inkSize = b.dataset.s; tool = 'pen'; }
+    else if ('finger' in b.dataset) finger = !finger;
+    else if ('undo' in b.dataset) {
+      const last = [...items].reverse().find(i => i.t === 'd');
+      if (last) { items = items.filter(i => i !== last); save(); drawPage(last.p); }
+    } else if ('done' in b.dataset) { setPen(false); return; }
+    savePrefs(); refreshTools();
+  });
   panel.querySelector('.x').onclick = () => panel.classList.remove('open');
 
+  const yOf = it => it.t === 'h' ? it.r[0][1] : it.t === 'd' ? it.pts[0][1] : it.y;
   function renderList() {
     if (!panel.classList.contains('open')) return;
-    const ys = it => it.t === 'h' ? it.r[0][1] : it.y;
+    const ys = yOf;
     const sorted = [...items].sort((a, b) => a.p - b.p || ys(a) - ys(b));
     panel.querySelector('.cnt').textContent = sorted.length ? `(${arNum(sorted.length)})` : '';
     if (!sorted.length) {
@@ -323,14 +472,15 @@ export function setupNotes({ bookId, pageEls, box }) {
       const sw = document.createElement('span');
       sw.className = 'sw';
       if (it.t === 'h') sw.style.background = (COLORS[it.c] || COLORS.y).solid;
+      else if (it.t === 'd') { sw.style.background = INK[it.c] || INK.k; sw.style.borderRadius = '50%'; }
       else { sw.classList.add('sw-note'); sw.textContent = '✎'; }
       const body = document.createElement('span');
       body.className = 'body';
       const meta = document.createElement('small');
-      meta.textContent = `صفحة ${arNum(it.p)} · ${it.t === 'h' ? 'تظليل' : 'ملاحظة'}`;
+      meta.textContent = `صفحة ${arNum(it.p)} · ${it.t === 'h' ? 'تظليل' : it.t === 'd' ? 'رسم بالقلم' : 'ملاحظة'}`;
       const txt = document.createElement('span');
       const t = it.t === 'h' ? it.note : it.text;
-      txt.textContent = t?.trim() || 'بدون ملاحظة';
+      txt.textContent = it.t === 'd' ? '✍' : (t?.trim() || 'بدون ملاحظة');
       if (!t?.trim()) txt.className = 'muted';
       body.append(meta, txt);
       row.append(sw, body);
@@ -341,7 +491,7 @@ export function setupNotes({ bookId, pageEls, box }) {
 
   function goTo(it) {
     const el = pageEls[it.p - 1]; if (!el) return;
-    const y = it.t === 'h' ? it.r[0][1] : it.y;
+    const y = yOf(it);
     const elTop = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
     box.scrollTo({ top: Math.max(0, elTop + y * el.clientHeight - 90) });
     if (innerWidth < 760) panel.classList.remove('open');

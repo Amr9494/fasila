@@ -3,6 +3,7 @@
 const PDFLIB = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
 
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+const INK_HEX = { k: '#222222', b: '#1e5bd8', r: '#d63c3c', g: '#2e9e4f' };
 const HL_RGB = { y: '#ffd600', g: '#3cc85a', r: '#f04646', b: '#3c8cff' };
 
 export async function pdfWithNotes(bytes, items) {
@@ -44,6 +45,22 @@ export async function pdfWithNotes(bytes, items) {
       };
       if (it.note?.trim()) { dict.Contents = PDFHexString.fromText(it.note); dict.T = PDFHexString.fromText('ملاحظتي'); }
       annots.push(ctx.register(ctx.obj(dict)));
+    } else if (it.t === 'd') {
+      // رسم بالقلم: تعليق Ink
+      const color = rgb(INK_HEX[it.c] || INK_HEX.k);
+      const w = (it.w || 0.003) * mb.width;
+      const pts = it.pts.map(([x, y]) => [X(x), Y(y)]);
+      const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+      const pad = w + 1;
+      const box = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
+      const ops = [`${color.map(v => v.toFixed(3)).join(' ')} RG ${w.toFixed(3)} w 1 J 1 j`,
+        `${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)} m`,
+        ...pts.slice(1).map(q => `${q[0].toFixed(2)} ${q[1].toFixed(2)} l`), 'S'].join('\n');
+      const ap = ctx.stream(ops, { Type: 'XObject', Subtype: 'Form', BBox: box });
+      annots.push(ctx.register(ctx.obj({
+        Type: 'Annot', Subtype: 'Ink', Rect: box, InkList: [pts.flat()], C: color,
+        BS: { W: w }, F: 4, AP: { N: ctx.register(ap) }, M: now,
+      })));
     } else if (it.text?.trim()) {
       // ملاحظة حرّة: أيقونة ملاحظة لاصقة يظهر نصّها عند الضغط عليها
       const x = X(it.x), y = Y(it.y);

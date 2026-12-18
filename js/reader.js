@@ -12,7 +12,7 @@ const id = new URLSearchParams(location.search).get('id');
 
 const fail = msg => { box.innerHTML = `<div class="status">${msg}</div>`; };
 
-let pdf, book, notes, pageW = 1;
+let pdf, book, notes, pageW = 1, pageH = 1.414;
 let zoom = 1;                 // 1 = عرض الصفحة بعرض الشاشة (بحد أقصى 900px)
 const pageEls = [];
 const rendered = new Map();   // pageNumber -> scale used
@@ -42,7 +42,7 @@ async function init() {
   box.innerHTML = '';
   const first = await pdf.getPage(1);
   const vp = first.getViewport({ scale: 1 });
-  pageW = vp.width;
+  pageW = vp.width; pageH = vp.height;
   for (let n = 1; n <= pdf.numPages; n++) {
     const el = document.createElement('div');
     el.className = 'page';
@@ -52,7 +52,7 @@ async function init() {
     pageEls.push(el);
     observer.observe(el);
   }
-  notes = setupNotes({ bookId: id, pageEls, box });
+  notes = setupNotes({ bookId: id, pageEls, box, ratio: pageH / pageW });
   layout();
   updateInfo();
 }

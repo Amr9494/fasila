@@ -57,6 +57,33 @@
       border: 0; border-radius: 8px; padding: 8px 12px; min-height: 40px; cursor: pointer; white-space: nowrap;
     }
     .pop button:hover, .pop button:active { background: rgba(255,255,255,.15); }
+    .page .ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+    .page .ink path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .page .ink path.flash { animation: inkflash 1.2s ease 2; }
+    @keyframes inkflash { 50% { opacity: .15; } }
+    .page .inkcap { position: absolute; inset: 0; z-index: 4; display: none; touch-action: pan-y pinch-zoom; }
+    body.pen .page .inkcap { display: block; cursor: crosshair; }
+    body.pen.finger .page .inkcap { touch-action: none; }
+    body.pen.erase .page .inkcap { cursor: cell; }
+    .reader-bar .btn.on { background: #fff; color: #1f4d38; }
+    .pen-tools {
+      position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      z-index: 12; display: none; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap;
+      background: #1f4d38; padding: 8px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
+      width: max-content; max-width: calc(100% - 16px);
+    }
+    .pen-tools.open { display: flex; }
+    .pen-tools button {
+      font: 600 15px 'IBM Plex Sans Arabic', sans-serif; color: #fff; background: transparent; cursor: pointer;
+      border: 1px solid rgba(255,255,255,.3); border-radius: 10px; min-width: 40px; min-height: 40px; padding: 4px 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .pen-tools button.on { background: #fff; color: #1f4d38; border-color: #fff; }
+    .pen-tools .idot { width: 34px; min-width: 34px; height: 34px; min-height: 34px; border-radius: 50%; padding: 0; border: 2px solid rgba(255,255,255,.55); }
+    .pen-tools .idot.on { border-color: #fff; box-shadow: 0 0 0 2px #1f4d38, 0 0 0 4px #fff; }
+    .pen-tools .isize i { display: block; border-radius: 50%; background: currentColor; }
+    .pen-tools .done { background: #c9a227; border-color: #c9a227; color: #1f2a24; }
+    .pen-tools .sep { width: 1px; height: 24px; background: rgba(255,255,255,.25); }
     .note-status { font-size: 16px; min-width: 1em; }
     .pop { align-items: center; }
     .pop .dot { width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); }
