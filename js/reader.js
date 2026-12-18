@@ -12,7 +12,7 @@ const id = new URLSearchParams(location.search).get('id');
 
 const fail = msg => { box.innerHTML = `<div class="status">${msg}</div>`; };
 
-let pdf, book, notes;
+let pdf, book, notes, pageW = 1;
 let zoom = 1;                 // 1 = عرض الصفحة بعرض الشاشة (بحد أقصى 900px)
 const pageEls = [];
 const rendered = new Map();   // pageNumber -> scale used
@@ -42,6 +42,7 @@ async function init() {
   box.innerHTML = '';
   const first = await pdf.getPage(1);
   const vp = first.getViewport({ scale: 1 });
+  pageW = vp.width;
   for (let n = 1; n <= pdf.numPages; n++) {
     const el = document.createElement('div');
     el.className = 'page';
@@ -60,7 +61,10 @@ function baseWidth() { return Math.min(box.clientWidth - 16, 900); }
 
 function layout() {
   const w = Math.round(baseWidth() * zoom);
-  for (const el of pageEls) el.style.width = `${w}px`;
+  for (const el of pageEls) {
+    el.style.width = `${w}px`;
+    el.style.setProperty('--scale-factor', w / pageW);   // طبقة النص تتبع التكبير
+  }
   // أعد رسم الصفحات الظاهرة بالدقة الجديدة
   for (const el of pageEls) if (el.dataset.visible === '1') renderPage(el);
 }
@@ -82,8 +86,30 @@ async function renderPage(el) {
   if (rendered.get(n) !== scale) return;   // تغيّر التكبير أثناء الرسم
   el.querySelector('canvas')?.remove();
   el.prepend(canvas);
+  if (!el.querySelector('.textLayer')) await addText(el, page);
   if (!el.querySelector('.links')) addLinks(el, page);
-  const nl = el.querySelector('.notes'); if (nl) el.appendChild(nl);   // keep notes above links
+  notes.keepOnTop(el);
+}
+
+// ---------- طبقة النص (لتحديد الكلام وتظليله) ----------
+async function addText(el, page) {
+  const layer = document.createElement('div');
+  layer.className = 'textLayer';
+  el.appendChild(layer);
+  try {
+    const tl = new pdfjsLib.TextLayer({
+      textContentSource: page.streamTextContent(),
+      container: layer,
+      viewport: page.getViewport({ scale: 1 }),
+    });
+    await tl.render();
+    const end = document.createElement('div');
+    end.className = 'endOfContent';
+    layer.appendChild(end);
+    // يمنع قفز التحديد عند السحب خارج الكلام
+    layer.addEventListener('mousedown', () => layer.classList.add('selecting'));
+    document.addEventListener('mouseup', () => layer.classList.remove('selecting'));
+  } catch (e) { console.warn(e); }
 }
 
 // ---------- الروابط داخل الملف (الفهرس والإحالات) والروابط الخارجية ----------

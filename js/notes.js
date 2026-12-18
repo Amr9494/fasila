@@ -1,167 +1,314 @@
-// تظليل ومربعات نص على صفحات الـPDF.
+// تظليل النص وإضافة الملاحظات على صفحات الـPDF، مثل برامج قراءة الـPDF:
+// - حدّد كلامًا ← تظهر قائمة: «تظليل» أو «تظليل + ملاحظة».
+// - اضغط على تظليل موجود ← «ملاحظة» أو «حذف».
+// - اضغط مطوّلًا (أو زر الفأرة الأيمن) في أي مكان ← «إضافة ملاحظة هنا».
 // تُحفظ على الجهاز دائمًا، وتُزامَن عبر Supabase إذا كان المشرف مسجّل الدخول.
 import { sb } from './common.js';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
+const pct = v => `${(v * 100).toFixed(3)}%`;
 
 export function setupNotes({ bookId, pageEls, box }) {
   const KEY = `fasila-notes-${bookId}`;
-  let items = [];           // {id, p, t:'h'|'n', x, y, w, h, text}
-  let updated = 0;
-  let mode = null;          // null | 'h' | 'n' | 'e'
-  let admin = false, syncTimer = null;
+  let items = [];   // {id,p,t:'h',r:[[x,y,w,h]…],note?} | {id,p,t:'n',x,y,text}
+  let updated = 0, admin = false, syncTimer = null;
 
-  // ---------- واجهة ----------
-  const bar = document.querySelector('.reader-bar');
-  const toggle = document.createElement('button');
-  toggle.className = 'btn'; toggle.id = 'notesBtn'; toggle.textContent = '✎ ملاحظات';
-  bar.insertBefore(toggle, document.getElementById('dl'));
+  // ---------- مؤشر الحفظ في الشريط ----------
+  const status = document.createElement('span');
+  status.className = 'note-status';
+  document.querySelector('.reader-bar').insertBefore(status, document.getElementById('dl'));
+  const setStatus = (icon, tip) => { status.textContent = icon; status.title = tip; };
 
-  const tools = document.createElement('div');
-  tools.className = 'note-tools';
-  tools.innerHTML = `
-    <button data-m="h" class="on">🖍 تظليل</button>
-    <button data-m="n">✚ نص</button>
-    <button data-m="e">⌫ مسح</button>
-    <button data-done>تم</button>
-    <span class="note-status"></span>`;
-  document.body.appendChild(tools);
-  const status = tools.querySelector('.note-status');
+  // ---------- القائمة المنبثقة ----------
+  const pop = document.createElement('div');
+  pop.className = 'pop';
+  document.body.appendChild(pop);
+  // منع ضياع التحديد عند الضغط على أزرار القائمة
+  pop.addEventListener('pointerdown', e => e.preventDefault());
+  pop.addEventListener('mousedown', e => e.preventDefault());
 
-  function setMode(m) {
-    mode = m;
-    document.body.classList.toggle('annotating', !!m);
-    document.body.classList.toggle('mode-e', m === 'e');
-    tools.classList.toggle('open', !!m);
-    tools.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-    if (m) bar.classList.remove('hide'), bar.style.marginTop = '0';
+  function showPop(buttons, x, y, below = true) {
+    pop.innerHTML = '';
+    for (const [label, fn] of buttons) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = () => { hidePop(); fn(); };
+      pop.appendChild(b);
+    }
+    pop.classList.add('open');
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    let top = below ? y + 10 : y - h - 10;
+    if (top + h > innerHeight - 8) top = y - h - 10;
+    if (top < 8) top = 8;
+    pop.style.top = `${top}px`;
+    pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x - w / 2))}px`;
   }
-  toggle.onclick = () => setMode(mode ? null : 'h');
-  tools.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.hasAttribute('data-done')) setMode(null); else setMode(b.dataset.m);
-  });
+  function hidePop() { pop.classList.remove('open'); }
+  box.addEventListener('scroll', hidePop, { passive: true });
 
-  // ---------- رسم ----------
-  const layerOf = el => {
-    let l = el.querySelector('.notes');
-    if (!l) { l = document.createElement('div'); l.className = 'notes'; el.appendChild(l); bindLayer(l, +el.dataset.n); }
-    return l;
-  };
-  const pct = v => `${(v * 100).toFixed(3)}%`;
+  // ---------- طبقات الصفحة ----------
+  function layers(el) {
+    let hl = el.querySelector('.hls'), nt = el.querySelector('.notes');
+    if (!hl) {
+      hl = document.createElement('div'); hl.className = 'hls';
+      el.insertBefore(hl, el.querySelector('canvas')?.nextSibling || el.firstChild);
+      nt = document.createElement('div'); nt.className = 'notes';
+      el.appendChild(nt);
+      bindPage(el);
+    }
+    return { hl, nt };
+  }
 
   function drawPage(n) {
     const el = pageEls[n - 1]; if (!el) return;
-    const l = layerOf(el);
-    l.querySelectorAll('.hl, .note').forEach(x => x.remove());
-    for (const it of items.filter(i => i.p === n)) l.appendChild(makeEl(it));
+    const { hl, nt } = layers(el);
+    hl.innerHTML = ''; nt.innerHTML = '';
+    for (const it of items) {
+      if (it.p !== n) continue;
+      if (it.t === 'h') {
+        for (const [x, y, w, h] of it.r) {
+          const d = document.createElement('div');
+          d.className = 'hl'; d.dataset.id = it.id;
+          Object.assign(d.style, { left: pct(x), top: pct(y), width: pct(w), height: pct(h) });
+          hl.appendChild(d);
+        }
+        if (it.note != null) nt.appendChild(makeMarker(it));
+      } else {
+        nt.appendChild(makeNote(it, it.x, it.y, false));
+      }
+    }
   }
   const drawAll = () => pageEls.forEach((_, i) => drawPage(i + 1));
+  // تُستدعى عند تغيّر ترتيب عناصر الصفحة بعد الرسم
+  function keepOnTop(el) { const nt = el.querySelector('.notes'); if (nt) el.appendChild(nt); }
 
-  function makeEl(it) {
+  // مربع نص (ملاحظة حرّة، أو ملاحظة تظليل)
+  function makeNote(it, x, y, forHighlight, open) {
     const d = document.createElement('div');
+    d.className = 'note' + (forHighlight ? ' hnote' : '');
     d.dataset.id = it.id;
-    d.style.left = pct(it.x); d.style.top = pct(it.y);
-    if (it.t === 'h') {
-      d.className = 'hl';
-      d.style.width = pct(it.w); d.style.height = pct(it.h);
-    } else {
-      d.className = 'note';
-      const ta = document.createElement('textarea');
-      ta.value = it.text || ''; ta.dir = 'auto'; ta.rows = 1;
-      ta.placeholder = 'اكتب ملاحظتك…';
-      const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
-      ta.addEventListener('input', () => { it.text = ta.value; fit(); save(); });
-      ta.addEventListener('blur', () => { if (!ta.value.trim()) remove(it.id); });
-      d.appendChild(ta);
-      requestAnimationFrame(fit);
-    }
+    d.style.left = pct(Math.min(x, 0.72)); d.style.top = pct(y);
+    const ta = document.createElement('textarea');
+    const key = forHighlight ? 'note' : 'text';
+    ta.value = it[key] || ''; ta.dir = 'auto'; ta.rows = 1;
+    ta.placeholder = 'اكتب ملاحظتك…';
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+    ta.addEventListener('input', () => { it[key] = ta.value; fit(); save(); });
+    ta.addEventListener('blur', () => {
+      if (ta.value.trim()) { if (forHighlight) drawPage(it.p); return; }
+      if (forHighlight) { delete it.note; save(); drawPage(it.p); }
+      else remove(it.id);
+    });
+    d.appendChild(ta);
+    requestAnimationFrame(fit);
+    if (open) setTimeout(() => ta.focus(), 0);
     return d;
   }
 
-  function remove(id) { items = items.filter(i => i.id !== id); save(); drawAll(); }
-
-  // ---------- التفاعل ----------
-  function bindLayer(l, n) {
-    let start = null, ghost = null;
-    const pos = e => {
-      const r = l.getBoundingClientRect();
-      return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
-               y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
-    };
-    l.addEventListener('pointerdown', e => {
-      if (!mode) return;
-      const hit = e.target.closest('.hl, .note');
-      if (mode === 'e') { if (hit) { e.preventDefault(); remove(hit.dataset.id); } return; }
-      if (hit && hit.classList.contains('note')) return;      // تعديل النص
-      e.preventDefault();
-      if (mode === 'n') return;                                 // يُنشأ عند click
-      start = pos(e);
-      ghost = document.createElement('div'); ghost.className = 'hl';
-      l.appendChild(ghost);
-      l.setPointerCapture(e.pointerId);
-    });
-    // مربع النص يُنشأ عند النقر ليُفتح لوح المفاتيح على الموبايل
-    l.addEventListener('click', e => {
-      if (mode !== 'n' || e.target.closest('.note')) return;
-      const p = pos(e);
-      const it = { id: uid(), p: n, t: 'n', x: Math.min(p.x, 0.75), y: p.y, text: '' };
-      items.push(it); drawPage(n);
-      l.querySelector(`[data-id="${it.id}"] textarea`)?.focus();
-    });
-    l.addEventListener('pointermove', e => {
-      if (!start) return;
-      const p = pos(e);
-      Object.assign(ghost.style, {
-        left: pct(Math.min(start.x, p.x)), top: pct(Math.min(start.y, p.y)),
-        width: pct(Math.abs(p.x - start.x)), height: pct(Math.abs(p.y - start.y)),
-      });
-    });
-    const end = e => {
-      if (!start) return;
-      const p = pos(e);
-      ghost.remove();
-      const w = Math.abs(p.x - start.x), h = Math.abs(p.y - start.y);
-      if (w > 0.01) {
-        // سحب أفقي بلا ارتفاع يكفي لتظليل سطر
-        const hh = Math.max(h, 0.018);
-        const y = h < 0.018 ? Math.min(start.y, p.y) - hh / 2 : Math.min(start.y, p.y);
-        items.push({ id: uid(), p: n, t: 'h', x: Math.min(start.x, p.x), y, w, h: hh });
-        save(); drawPage(n);
-      }
-      start = null;
-    };
-    l.addEventListener('pointerup', end);
-    l.addEventListener('pointercancel', () => { ghost?.remove(); start = null; });
+  // علامة الملاحظة بجانب التظليل
+  function makeMarker(it) {
+    const [x, y, w] = it.r[0];
+    const m = document.createElement('button');
+    m.className = 'mark'; m.textContent = '✎'; m.title = it.note;
+    m.style.left = pct(Math.min(x + w, 0.97)); m.style.top = pct(y);
+    m.onclick = e => { e.stopPropagation(); openHighlightNote(it); };
+    return m;
   }
+  function openHighlightNote(it) {
+    if (it.note == null) it.note = '';
+    const el = pageEls[it.p - 1];
+    const { nt } = layers(el);
+    nt.querySelector(`.hnote[data-id="${it.id}"]`)?.remove();
+    const [x, y, , h] = it.r[it.r.length - 1];
+    const d = makeNote(it, x, y + h + 0.004, true, true);
+    nt.appendChild(d);
+    d.querySelector('textarea').focus();
+  }
+
+  function remove(id) {
+    const it = items.find(i => i.id === id);
+    items = items.filter(i => i.id !== id);
+    save(); if (it) drawPage(it.p);
+  }
+
+  // ---------- تحويل التحديد إلى مستطيلات ----------
+  function selectionRects() {
+    const sel = getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+    const range = sel.getRangeAt(0);
+    if (!range.toString().trim()) return null;
+    const byPage = new Map();
+    for (const r of range.getClientRects()) {
+      if (r.width < 1 || r.height < 1) continue;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const el = pageEls.find(p => {
+        const b = p.getBoundingClientRect();
+        return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom;
+      });
+      if (!el) continue;
+      if (!byPage.has(el)) byPage.set(el, []);
+      byPage.get(el).push(r);
+    }
+    if (!byPage.size) return null;
+    const out = [];
+    for (const [el, rs] of byPage) {
+      const b = el.getBoundingClientRect();
+      // دمج المستطيلات في نفس السطر
+      const lines = [];
+      for (const r of rs.sort((a, c) => a.top - c.top)) {
+        const line = lines.find(l => Math.abs((l.top + l.bottom) / 2 - (r.top + r.bottom) / 2) < Math.min(l.bottom - l.top, r.height) * 0.6);
+        if (line) {
+          line.left = Math.min(line.left, r.left); line.right = Math.max(line.right, r.right);
+          line.top = Math.min(line.top, r.top); line.bottom = Math.max(line.bottom, r.bottom);
+        } else lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+      }
+      out.push({
+        p: +el.dataset.n,
+        r: lines.map(l => [(l.left - b.left) / b.width, (l.top - b.top) / b.height,
+                           (l.right - l.left) / b.width, (l.bottom - l.top) / b.height]),
+        box: lines,
+      });
+    }
+    return out;
+  }
+
+  function addHighlights(groups, withNote) {
+    let last;
+    for (const g of groups) {
+      last = { id: uid(), p: g.p, t: 'h', r: g.r };
+      items.push(last);
+    }
+    getSelection().removeAllRanges();
+    save(); groups.forEach(g => drawPage(g.p));
+    if (withNote && last) openHighlightNote(last);
+  }
+
+  // إظهار القائمة بعد تحديد الكلام
+  let selTimer;
+  function checkSelection() {
+    clearTimeout(selTimer);
+    selTimer = setTimeout(() => {
+      const groups = selectionRects();
+      if (!groups) return;
+      const lines = groups.flatMap(g => g.box);
+      const lastL = lines[lines.length - 1];
+      const firstL = lines[0];
+      const touch = matchMedia('(pointer: coarse)').matches;
+      // على الموبايل تظهر قائمة النظام فوق التحديد، فنضع قائمتنا تحته
+      showPop([
+        ['🖍 تظليل', () => addHighlights(groups, false)],
+        ['🖍 تظليل + ملاحظة', () => addHighlights(groups, true)],
+      ], touch ? (lastL.left + lastL.right) / 2 : (firstL.left + firstL.right) / 2,
+         touch ? lastL.bottom + 24 : firstL.top, touch);
+    }, 250);
+  }
+  document.addEventListener('selectionchange', () => {
+    const sel = getSelection();
+    if (!sel || sel.isCollapsed) { clearTimeout(selTimer); return; }
+    checkSelection();
+  });
+
+  // ---------- النقر والضغط المطوّل على الصفحة ----------
+  function bindPage(el) {
+    const n = +el.dataset.n;
+    const frac = (cx, cy) => {
+      const b = el.getBoundingClientRect();
+      return { x: (cx - b.left) / b.width, y: (cy - b.top) / b.height };
+    };
+    const hitHighlight = (cx, cy) => {
+      const { x, y } = frac(cx, cy);
+      return items.find(it => it.p === n && it.t === 'h' &&
+        it.r.some(([rx, ry, rw, rh]) => x >= rx && x <= rx + rw && y >= ry && y <= ry + rh));
+    };
+    const addNoteAt = (cx, cy) => {
+      const { x, y } = frac(cx, cy);
+      const it = { id: uid(), p: n, t: 'n', x, y, text: '' };
+      items.push(it);
+      const d = makeNote(it, x, y, false);
+      layers(el).nt.appendChild(d);
+      d.querySelector('textarea').focus();
+    };
+    const offerNote = (cx, cy) => {
+      getSelection()?.removeAllRanges();
+      showPop([['✚ إضافة ملاحظة هنا', () => addNoteAt(cx, cy)]], cx, cy);
+    };
+
+    // نقرة على تظليل موجود
+    el.addEventListener('click', e => {
+      if (e.target.closest('.note, .mark, .links a')) return;
+      const sel = getSelection();
+      if (sel && !sel.isCollapsed) return;
+      const it = hitHighlight(e.clientX, e.clientY);
+      if (!it) return;
+      showPop([
+        [it.note ? '✎ الملاحظة' : '✎ أضف ملاحظة', () => openHighlightNote(it)],
+        ['🗑 حذف التظليل', () => remove(it.id)],
+      ], e.clientX, e.clientY);
+    });
+
+    // زر الفأرة الأيمن، أو الضغط المطوّل في أندرويد
+    el.addEventListener('contextmenu', e => {
+      if (e.target.closest('.note, .mark')) return;
+      const sel = getSelection();
+      if (sel && !sel.isCollapsed) return;       // اترك قائمة النظام للنص المحدد
+      e.preventDefault();
+      offerNote(e.clientX, e.clientY);
+    });
+
+    // الضغط المطوّل باللمس (آيفون لا يرسل contextmenu)
+    let lp = null;
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch' || e.target.closest('.note, .mark')) return;
+      const sx = e.clientX, sy = e.clientY;
+      lp = { sx, sy, t: setTimeout(() => {
+        lp = null;
+        const sel = getSelection();
+        if (sel && !sel.isCollapsed) return;    // بدأ تحديد نص
+        offerNote(sx, sy);
+      }, 600) };
+    });
+    const cancel = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
+    el.addEventListener('pointermove', e => {
+      if (lp && Math.hypot(e.clientX - lp.sx, e.clientY - lp.sy) > 10) cancel();
+    });
+    el.addEventListener('pointerup', cancel);
+    el.addEventListener('pointercancel', cancel);
+  }
+
+  document.addEventListener('pointerdown', e => {
+    if (!pop.contains(e.target)) hidePop();
+  });
 
   // ---------- الحفظ ----------
   function save() {
     updated = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify({ updated, items })); } catch {}
     if (admin) {
-      status.textContent = '…';
+      setStatus('⏳', 'جارٍ المزامنة…');
       clearTimeout(syncTimer);
       syncTimer = setTimeout(push, 1200);
-    } else status.textContent = 'محفوظ على هذا الجهاز';
+    }
   }
 
   async function push() {
     const { error } = await sb.from('annotations').upsert(
       { book_id: +bookId, data: items, updated_at: new Date(updated).toISOString() },
       { onConflict: 'book_id,owner' });
-    status.textContent = error ? 'محفوظ على الجهاز فقط' : 'محفوظ ومزامَن ☁';
-    if (error) console.warn(error);
+    if (error) { console.warn(error); setStatus('💾', 'محفوظ على هذا الجهاز فقط (تعذّرت المزامنة)'); }
+    else setStatus('☁', 'ملاحظاتك محفوظة ومزامَنة');
   }
+
+  // تحويل الصيغة القديمة (مستطيل واحد) إلى الجديدة
+  const upgrade = arr => (arr || []).map(i =>
+    i.t === 'h' && !i.r ? { id: i.id, p: i.p, t: 'h', r: [[i.x, i.y, i.w, i.h]] } : i);
 
   async function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s) { items = s.items || []; updated = s.updated || 0; }
+      if (s) { items = upgrade(s.items); updated = s.updated || 0; }
     } catch {}
-    status.textContent = 'محفوظ على هذا الجهاز';
+    setStatus('', '');
     drawAll();
-    // مزامنة المشرف
     try {
       const { data: { session } } = await sb.auth.getSession();
       if (!session) return;
@@ -170,19 +317,19 @@ export function setupNotes({ bookId, pageEls, box }) {
       admin = true;
       const { data, error } = await sb.from('annotations')
         .select('data, updated_at').eq('book_id', bookId).maybeSingle();
-      if (error) { status.textContent = 'محفوظ على الجهاز فقط'; console.warn(error); return; }
+      if (error) { console.warn(error); setStatus('💾', 'محفوظ على هذا الجهاز فقط (تعذّرت المزامنة)'); return; }
       const remoteT = data ? Date.parse(data.updated_at) : 0;
       if (data && remoteT > updated) {
-        items = data.data || []; updated = remoteT;
+        items = upgrade(data.data); updated = remoteT;
         try { localStorage.setItem(KEY, JSON.stringify({ updated, items })); } catch {}
         drawAll();
       } else if (items.length && remoteT < updated) {
-        await push();
+        await push(); return;
       }
-      status.textContent = 'محفوظ ومزامَن ☁';
+      setStatus('☁', 'ملاحظاتك محفوظة ومزامَنة');
     } catch (e) { console.warn(e); }
   }
 
   load();
-  return { drawPage };
+  return { drawPage, keepOnTop };
 }

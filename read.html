@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/textlayer.css">
   <style>
     html, body { height: 100%; }
     body { display: flex; flex-direction: column; background: #3a3f3c; }
@@ -27,32 +28,36 @@
     .page .links { position: absolute; inset: 0; }
     .page .links a { position: absolute; display: block; border-radius: 2px; }
     .page .links a:hover { background: rgba(47,107,79,.15); outline: 1px solid rgba(47,107,79,.4); }
-    .page .notes { position: absolute; inset: 0; pointer-events: none; }
-    .annotating .page .notes { pointer-events: auto; touch-action: none; cursor: crosshair; }
-    .page .hl { position: absolute; background: rgba(255,220,0,.42); mix-blend-mode: multiply; border-radius: 2px; }
-    .page .note { position: absolute; max-width: 25%; min-width: 120px; pointer-events: auto; direction: rtl; }
+    .page { -webkit-touch-callout: none; }
+    .page .links { pointer-events: none; z-index: 2; }
+    .page .links a { pointer-events: auto; }
+    .page .textLayer { z-index: 1; }
+    .page .hls { position: absolute; inset: 0; pointer-events: none; }
+    .page .hl { position: absolute; background: rgba(255,214,0,.45); mix-blend-mode: multiply; border-radius: 2px; }
+    .page .notes { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+    .page .note { position: absolute; max-width: 28%; min-width: 130px; pointer-events: auto; direction: rtl; }
     .page .note textarea {
       width: 100%; resize: none; overflow: hidden; border: 1px solid #e0c200; border-radius: 6px;
       background: #fff8c4; color: #333; font: 13px/1.5 'IBM Plex Sans Arabic', sans-serif;
-      padding: 4px 6px; box-shadow: 0 2px 6px rgba(0,0,0,.2);
+      padding: 4px 6px; box-shadow: 0 2px 6px rgba(0,0,0,.2); display: block;
     }
     .page .note textarea:focus { outline: 2px solid #2f6b4f; }
-    .annotating.mode-e .page .hl, .annotating .page .hl:hover { outline: 1px dashed #b33; }
-    .note-tools {
-      position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-      z-index: 10; display: none; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center;
-      background: #1f4d38; padding: 8px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
-      width: max-content; max-width: calc(100% - 20px);
+    .page .mark {
+      position: absolute; pointer-events: auto; transform: translate(-30%, -40%);
+      width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 0; cursor: pointer;
+      background: #e0b400; color: #fff; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.35);
     }
-    .note-tools.open { display: flex; }
-    .note-tools button {
+    .pop {
+      position: fixed; z-index: 30; display: none; gap: 4px; padding: 5px;
+      background: #1f4d38; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
+    }
+    .pop.open { display: flex; }
+    .pop button {
       font: 600 14px 'IBM Plex Sans Arabic', sans-serif; color: #fff; background: transparent;
-      border: 1px solid rgba(255,255,255,.35); border-radius: 10px; padding: 6px 12px; min-height: 38px; cursor: pointer;
+      border: 0; border-radius: 8px; padding: 8px 12px; min-height: 40px; cursor: pointer; white-space: nowrap;
     }
-    .note-tools button.on { background: #fff; color: #1f4d38; }
-    .note-tools [data-done] { background: #c9a227; border-color: #c9a227; color: #1f2a24; }
-    .note-tools button { padding: 6px 10px; }
-    .note-status { color: #d8e6dd; font-size: 12px; flex-basis: 100%; text-align: center; }
+    .pop button:hover, .pop button:active { background: rgba(255,255,255,.15); }
+    .note-status { font-size: 16px; min-width: 1em; }
     .status { color: #e8ece9; text-align: center; padding: 60px 16px; }
     @media (max-width: 600px) { .reader-bar .title { flex-basis: 100%; order: -1; } }
   </style>
