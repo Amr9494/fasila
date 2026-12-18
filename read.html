@@ -14,6 +14,8 @@
     html, body { height: 100%; }
     body { display: flex; flex-direction: column; background: #3a3f3c; }
     .reader-bar { position: sticky; top: 0; z-index: 5; flex-wrap: wrap; padding-top: max(8px, env(safe-area-inset-top)); }
+    .reader-bar { transition: margin-top .25s ease, transform .25s ease, opacity .25s ease; }
+    .reader-bar.hide { transform: translateY(-100%); opacity: 0; pointer-events: none; }
     .reader-bar .btn { min-height: 36px; padding: 5px 10px; }
     .reader-bar .pages { font-size: 14px; opacity: .9; white-space: nowrap; }
     #pages { flex: 1; overflow: auto; padding: 14px 8px 40px; -webkit-overflow-scrolling: touch; }

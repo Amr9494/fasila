@@ -163,6 +163,23 @@ function updateInfo() {
 
 box.addEventListener('scroll', () => requestAnimationFrame(updateInfo), { passive: true });
 
+// Hide the top bar while reading forward; show it again when scrolling back.
+const bar = document.querySelector('.reader-bar');
+let lastY = 0, hidden = false;
+function setBar(hide) {
+  if (hide === hidden) return;
+  hidden = hide;
+  bar.style.marginTop = hide ? `-${bar.offsetHeight}px` : '0';
+  bar.classList.toggle('hide', hide);
+}
+box.addEventListener('scroll', () => {
+  const y = box.scrollTop, d = y - lastY;
+  if (y < 40) setBar(false);
+  else if (d > 8) setBar(true);
+  else if (d < -8) setBar(false);
+  if (Math.abs(d) > 8) lastY = y;
+}, { passive: true });
+
 function setZoom(z) {
   const ratio = box.scrollTop / (box.scrollHeight || 1);
   zoom = Math.max(0.5, Math.min(3, z));
