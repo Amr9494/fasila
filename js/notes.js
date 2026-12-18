@@ -7,11 +7,20 @@ import { sb } from './common.js';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const pct = v => `${(v * 100).toFixed(3)}%`;
+const arNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+export const COLORS = {
+  y: { bg: 'rgba(255,214,0,.45)',  solid: '#e0b400', name: 'أصفر' },
+  g: { bg: 'rgba(60,200,90,.38)',  solid: '#2e9e4f', name: 'أخضر' },
+  r: { bg: 'rgba(240,70,70,.33)',  solid: '#d63c3c', name: 'أحمر' },
+  b: { bg: 'rgba(60,140,255,.33)', solid: '#2f7be0', name: 'أزرق' },
+};
 
 export function setupNotes({ bookId, pageEls, box }) {
   const KEY = `fasila-notes-${bookId}`;
   let items = [];   // {id,p,t:'h',r:[[x,y,w,h]…],note?} | {id,p,t:'n',x,y,text}
   let updated = 0, admin = false, syncTimer = null;
+  let lastColor = 'y';
+  try { lastColor = localStorage.getItem('fasila-hl-color') || 'y'; } catch {}
 
   // ---------- مؤشر الحفظ في الشريط ----------
   const status = document.createElement('span');
@@ -29,9 +38,11 @@ export function setupNotes({ bookId, pageEls, box }) {
 
   function showPop(buttons, x, y, below = true) {
     pop.innerHTML = '';
-    for (const [label, fn] of buttons) {
+    for (const [label, fn, cls, color] of buttons) {
       const b = document.createElement('button');
       b.textContent = label;
+      if (cls) b.className = cls;
+      if (color) { b.style.background = COLORS[color].solid; b.title = COLORS[color].name; b.setAttribute('aria-label', COLORS[color].name); }
       b.onclick = () => { hidePop(); fn(); };
       pop.appendChild(b);
     }
@@ -69,6 +80,7 @@ export function setupNotes({ bookId, pageEls, box }) {
         for (const [x, y, w, h] of it.r) {
           const d = document.createElement('div');
           d.className = 'hl'; d.dataset.id = it.id;
+          d.style.background = (COLORS[it.c] || COLORS.y).bg;
           Object.assign(d.style, { left: pct(x), top: pct(y), width: pct(w), height: pct(h) });
           hl.appendChild(d);
         }
@@ -110,6 +122,7 @@ export function setupNotes({ bookId, pageEls, box }) {
     const [x, y, w] = it.r[0];
     const m = document.createElement('button');
     m.className = 'mark'; m.textContent = '✎'; m.title = it.note;
+    m.style.background = (COLORS[it.c] || COLORS.y).solid;
     m.style.left = pct(Math.min(x + w, 0.97)); m.style.top = pct(y);
     m.onclick = e => { e.stopPropagation(); openHighlightNote(it); };
     return m;
@@ -172,10 +185,12 @@ export function setupNotes({ bookId, pageEls, box }) {
     return out;
   }
 
-  function addHighlights(groups, withNote) {
+  function addHighlights(groups, withNote, color = lastColor) {
+    lastColor = color;
+    try { localStorage.setItem('fasila-hl-color', color); } catch {}
     let last;
     for (const g of groups) {
-      last = { id: uid(), p: g.p, t: 'h', r: g.r };
+      last = { id: uid(), p: g.p, t: 'h', c: color, r: g.r };
       items.push(last);
     }
     getSelection().removeAllRanges();
@@ -196,8 +211,8 @@ export function setupNotes({ bookId, pageEls, box }) {
       const touch = matchMedia('(pointer: coarse)').matches;
       // على الموبايل تظهر قائمة النظام فوق التحديد، فنضع قائمتنا تحته
       showPop([
-        ['🖍 تظليل', () => addHighlights(groups, false)],
-        ['🖍 تظليل + ملاحظة', () => addHighlights(groups, true)],
+        ...Object.keys(COLORS).map(c => ['', () => addHighlights(groups, false, c), 'dot' + (c === lastColor ? ' cur' : ''), c]),
+        ['✎ + ملاحظة', () => addHighlights(groups, true)],
       ], touch ? (lastL.left + lastL.right) / 2 : (firstL.left + firstL.right) / 2,
          touch ? lastL.bottom + 24 : firstL.top, touch);
     }, 250);
@@ -241,8 +256,9 @@ export function setupNotes({ bookId, pageEls, box }) {
       const it = hitHighlight(e.clientX, e.clientY);
       if (!it) return;
       showPop([
-        [it.note ? '✎ الملاحظة' : '✎ أضف ملاحظة', () => openHighlightNote(it)],
-        ['🗑 حذف التظليل', () => remove(it.id)],
+        ...Object.keys(COLORS).map(c => ['', () => { it.c = c; save(); drawPage(it.p); }, 'dot' + (c === (it.c || 'y') ? ' cur' : ''), c]),
+        [it.note ? '✎ الملاحظة' : '✎ ملاحظة', () => openHighlightNote(it)],
+        ['🗑', () => remove(it.id), 'del'],
       ], e.clientX, e.clientY);
     });
 
@@ -279,9 +295,67 @@ export function setupNotes({ bookId, pageEls, box }) {
     if (!pop.contains(e.target)) hidePop();
   });
 
+  // ---------- قائمة ملاحظاتي ----------
+  const listBtn = document.createElement('button');
+  listBtn.className = 'btn'; listBtn.id = 'listBtn'; listBtn.textContent = '☰ ملاحظاتي';
+  document.querySelector('.reader-bar').insertBefore(listBtn, status);
+  const panel = document.createElement('aside');
+  panel.className = 'notes-panel';
+  panel.innerHTML = `<header><b>ملاحظاتي <span class="cnt"></span></b><button class="x" aria-label="إغلاق">✕</button></header><div class="list"></div>`;
+  document.body.appendChild(panel);
+  const listEl = panel.querySelector('.list');
+  listBtn.onclick = () => { panel.classList.toggle('open'); renderList(); };
+  panel.querySelector('.x').onclick = () => panel.classList.remove('open');
+
+  function renderList() {
+    if (!panel.classList.contains('open')) return;
+    const ys = it => it.t === 'h' ? it.r[0][1] : it.y;
+    const sorted = [...items].sort((a, b) => a.p - b.p || ys(a) - ys(b));
+    panel.querySelector('.cnt').textContent = sorted.length ? `(${arNum(sorted.length)})` : '';
+    if (!sorted.length) {
+      listEl.innerHTML = '<p class="empty">لا توجد ملاحظات بعد.<br>حدّد كلامًا لتظليله، أو اضغط مطوّلًا في أي مكان لإضافة ملاحظة.</p>';
+      return;
+    }
+    listEl.innerHTML = '';
+    for (const it of sorted) {
+      const row = document.createElement('button');
+      row.className = 'row';
+      const sw = document.createElement('span');
+      sw.className = 'sw';
+      if (it.t === 'h') sw.style.background = (COLORS[it.c] || COLORS.y).solid;
+      else { sw.classList.add('sw-note'); sw.textContent = '✎'; }
+      const body = document.createElement('span');
+      body.className = 'body';
+      const meta = document.createElement('small');
+      meta.textContent = `صفحة ${arNum(it.p)} · ${it.t === 'h' ? 'تظليل' : 'ملاحظة'}`;
+      const txt = document.createElement('span');
+      const t = it.t === 'h' ? it.note : it.text;
+      txt.textContent = t?.trim() || 'بدون ملاحظة';
+      if (!t?.trim()) txt.className = 'muted';
+      body.append(meta, txt);
+      row.append(sw, body);
+      row.onclick = () => goTo(it);
+      listEl.appendChild(row);
+    }
+  }
+
+  function goTo(it) {
+    const el = pageEls[it.p - 1]; if (!el) return;
+    const y = it.t === 'h' ? it.r[0][1] : it.y;
+    const elTop = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    box.scrollTo({ top: Math.max(0, elTop + y * el.clientHeight - 90) });
+    if (innerWidth < 760) panel.classList.remove('open');
+    setTimeout(() => {
+      el.querySelectorAll(`[data-id="${it.id}"]`).forEach(d => {
+        d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash');
+      });
+    }, 350);
+  }
+
   // ---------- الحفظ ----------
   function save() {
     updated = Date.now();
+    renderList();
     try { localStorage.setItem(KEY, JSON.stringify({ updated, items })); } catch {}
     if (admin) {
       setStatus('⏳', 'جارٍ المزامنة…');
