@@ -1,10 +1,11 @@
-import { sb, configured, publicUrl, esc, fmtSize, fmtNum, normalize, downloadFile, LOGO_SVG } from './common.js';
+import { sb, configured, publicUrl, esc, fmtSize, fmtNum, normalize, downloadFile, shareLink, ICON_SHARE, LOGO_SVG } from './common.js';
 
 document.getElementById('logo').innerHTML = LOGO_SVG;
 
 const grid = document.getElementById('grid');
 const chips = document.getElementById('chips');
 const catDesc = document.getElementById('catDesc');
+const shareCat = document.getElementById('shareCat');
 const q = document.getElementById('q');
 
 let categories = [];
@@ -71,7 +72,20 @@ function renderChips() {
   }).join('');
   const cat = categories.find(x => String(x.id) === activeCat);
   catDesc.textContent = cat?.description || '';
+  shareCat.hidden = !cat;
+  if (cat) shareCat.innerHTML = `${ICON_SHARE} مشاركة قسم «${esc(cat.name)}»`;
 }
+
+// مشاركة القسم الحالي: الرابط يفتح الموقع على هذا القسم مباشرة
+shareCat.addEventListener('click', () => {
+  const cat = categories.find(x => String(x.id) === activeCat);
+  if (!cat) return;
+  shareLink({
+    title: `${cat.name} — فسيلة`,
+    text: `قسم «${cat.name}» على فسيلة`,
+    url: `${location.origin}/?cat=${cat.id}`,
+  });
+});
 
 chips.addEventListener('click', e => {
   const btn = e.target.closest('.chip');
@@ -119,6 +133,9 @@ function render() {
     if (b.source_path) {
       actions.push(`<button class="btn" data-dl="src" data-id="${b.id}">${ICON_DL} ${sourceLabel(b.source_name)} <small>${fmtSize(b.source_size)}</small></button>`);
     }
+    if (b.file_path) {
+      actions.push(`<button class="btn btn-share" data-share="${b.id}" title="مشاركة هذا الملف" aria-label="مشاركة هذا الملف">${ICON_SHARE} <span class="share-label">مشاركة</span></button>`);
+    }
     return `<article class="card" style="${cs.style}">
       ${cover}
       <div class="card-body">
@@ -133,6 +150,16 @@ function render() {
 }
 
 grid.addEventListener('click', async e => {
+  const sh = e.target.closest('[data-share]');
+  if (sh) {
+    const b = books.find(x => String(x.id) === sh.dataset.share);
+    if (b) shareLink({
+      title: `${b.title} — فسيلة`,
+      text: b.author ? `«${b.title}» — ${b.author}` : `«${b.title}»`,
+      url: `${location.origin}/read.html?id=${b.id}`,
+    });
+    return;
+  }
   const btn = e.target.closest('[data-dl]');
   if (!btn) return;
   const b = books.find(x => String(x.id) === btn.dataset.id);

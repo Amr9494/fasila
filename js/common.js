@@ -59,6 +59,35 @@ export async function downloadFile(path, name) {
   }
 }
 
+// مشاركة رابط ملف أو قسم: قائمة المشاركة في الجوال، أو نسخ الرابط في الحاسوب
+export const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+
+export async function shareLink({ title, text, url }) {
+  if (navigator.share) {
+    try { await navigator.share({ title, text, url }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('تم نسخ الرابط، الصقه لمن تريد');
+  } catch {
+    prompt('انسخ هذا الرابط:', url);
+  }
+}
+
+export function toast(msg) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
 export const LOGO_SVG = `
 <svg viewBox="0 0 64 64" aria-hidden="true">
   <path d="M32 58V30" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/>

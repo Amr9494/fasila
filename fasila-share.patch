@@ -1,0 +1,207 @@
+diff --git a/css/style.css b/css/style.css
+index 5b8890f..f5bb718 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -90,7 +90,19 @@ img { max-width: 100%; display: block; }
+ .chip.active .dot { background: #fff; }
+ .chip.active .count { color: #d6eadd; }
+ 
+-.cat-desc { color: var(--muted); margin: 4px 0 14px; min-height: 1em; }
++.cat-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; }
++.cat-desc { color: var(--muted); margin: 0; min-height: 1em; flex: 1; }
++#shareCat[hidden] { display: none; }
++
++/* ---------- Toast ---------- */
++.toast {
++  position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; z-index: 100;
++  transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .25s;
++  background: #1f4d38; color: #fff; padding: 10px 18px; border-radius: 12px;
++  box-shadow: 0 4px 16px rgba(0,0,0,.3); font-size: 14.5px;
++  width: max-content; max-width: calc(100% - 32px); text-align: center;
++}
++.toast.show { opacity: 1; transform: translate(-50%, 0); }
+ 
+ /* ---------- Grid of books ---------- */
+ .grid {
+@@ -234,6 +246,8 @@ dialog .panel { margin: 0; box-shadow: none; border: 0; }
+   .cover .cat-badge { display: none; }
+   .card-actions { padding: 10px 12px 12px; }
+   .card-actions .btn { flex: 1 1 100%; }
++  .card-actions .btn-share { flex: 0 0 auto; margin-inline-start: auto; }
++  .card-actions .btn-share .share-label { display: none; }
+   .btn-label-long { display: none; }
+ }
+ @media (max-width: 380px) {
+diff --git a/index.html b/index.html
+index 8622445..0c1ce35 100644
+--- a/index.html
++++ b/index.html
+@@ -43,7 +43,10 @@
+     </section>
+ 
+     <nav class="chips" id="chips" aria-label="الأقسام"></nav>
+-    <p class="cat-desc" id="catDesc"></p>
++    <div class="cat-bar">
++      <p class="cat-desc" id="catDesc"></p>
++      <button class="btn btn-sm" id="shareCat" hidden></button>
++    </div>
+ 
+     <section class="grid" id="grid" aria-live="polite">
+       <div class="empty">جارٍ التحميل…</div>
+diff --git a/js/app.js b/js/app.js
+index d88bc40..e41c93b 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -1,10 +1,11 @@
+-import { sb, configured, publicUrl, esc, fmtSize, fmtNum, normalize, downloadFile, LOGO_SVG } from './common.js';
++import { sb, configured, publicUrl, esc, fmtSize, fmtNum, normalize, downloadFile, shareLink, ICON_SHARE, LOGO_SVG } from './common.js';
+ 
+ document.getElementById('logo').innerHTML = LOGO_SVG;
+ 
+ const grid = document.getElementById('grid');
+ const chips = document.getElementById('chips');
+ const catDesc = document.getElementById('catDesc');
++const shareCat = document.getElementById('shareCat');
+ const q = document.getElementById('q');
+ 
+ let categories = [];
+@@ -71,8 +72,21 @@ function renderChips() {
+   }).join('');
+   const cat = categories.find(x => String(x.id) === activeCat);
+   catDesc.textContent = cat?.description || '';
++  shareCat.hidden = !cat;
++  if (cat) shareCat.innerHTML = `${ICON_SHARE} مشاركة قسم «${esc(cat.name)}»`;
+ }
+ 
++// مشاركة القسم الحالي: الرابط يفتح الموقع على هذا القسم مباشرة
++shareCat.addEventListener('click', () => {
++  const cat = categories.find(x => String(x.id) === activeCat);
++  if (!cat) return;
++  shareLink({
++    title: `${cat.name} — فسيلة`,
++    text: `قسم «${cat.name}» على فسيلة`,
++    url: `${location.origin}/?cat=${cat.id}`,
++  });
++});
++
+ chips.addEventListener('click', e => {
+   const btn = e.target.closest('.chip');
+   if (!btn) return;
+@@ -119,6 +133,9 @@ function render() {
+     if (b.source_path) {
+       actions.push(`<button class="btn" data-dl="src" data-id="${b.id}">${ICON_DL} ${sourceLabel(b.source_name)} <small>${fmtSize(b.source_size)}</small></button>`);
+     }
++    if (b.file_path) {
++      actions.push(`<button class="btn btn-share" data-share="${b.id}" title="مشاركة هذا الملف" aria-label="مشاركة هذا الملف">${ICON_SHARE} <span class="share-label">مشاركة</span></button>`);
++    }
+     return `<article class="card" style="${cs.style}">
+       ${cover}
+       <div class="card-body">
+@@ -133,6 +150,16 @@ function render() {
+ }
+ 
+ grid.addEventListener('click', async e => {
++  const sh = e.target.closest('[data-share]');
++  if (sh) {
++    const b = books.find(x => String(x.id) === sh.dataset.share);
++    if (b) shareLink({
++      title: `${b.title} — فسيلة`,
++      text: b.author ? `«${b.title}» — ${b.author}` : `«${b.title}»`,
++      url: `${location.origin}/read.html?id=${b.id}`,
++    });
++    return;
++  }
+   const btn = e.target.closest('[data-dl]');
+   if (!btn) return;
+   const b = books.find(x => String(x.id) === btn.dataset.id);
+diff --git a/js/common.js b/js/common.js
+index bde883f..468ff67 100644
+--- a/js/common.js
++++ b/js/common.js
+@@ -59,6 +59,35 @@ export async function downloadFile(path, name) {
+   }
+ }
+ 
++// مشاركة رابط ملف أو قسم: قائمة المشاركة في الجوال، أو نسخ الرابط في الحاسوب
++export const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
++
++export async function shareLink({ title, text, url }) {
++  if (navigator.share) {
++    try { await navigator.share({ title, text, url }); return; }
++    catch (e) { if (e.name === 'AbortError') return; }
++  }
++  try {
++    await navigator.clipboard.writeText(url);
++    toast('تم نسخ الرابط، الصقه لمن تريد');
++  } catch {
++    prompt('انسخ هذا الرابط:', url);
++  }
++}
++
++export function toast(msg) {
++  let el = document.getElementById('toast');
++  if (!el) {
++    el = document.createElement('div');
++    el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status');
++    document.body.appendChild(el);
++  }
++  el.textContent = msg;
++  el.classList.add('show');
++  clearTimeout(el._t);
++  el._t = setTimeout(() => el.classList.remove('show'), 2600);
++}
++
+ export const LOGO_SVG = `
+ <svg viewBox="0 0 64 64" aria-hidden="true">
+   <path d="M32 58V30" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+diff --git a/js/reader.js b/js/reader.js
+index 7f72cc1..5312aaa 100644
+--- a/js/reader.js
++++ b/js/reader.js
+@@ -1,4 +1,4 @@
+-import { sb, configured, publicUrl, downloadFile } from './common.js';
++import { sb, configured, publicUrl, downloadFile, shareLink } from './common.js';
+ import { setupNotes } from './notes.js';
+ 
+ const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38';
+@@ -221,6 +221,15 @@ document.getElementById('zoomOut').onclick = () => setZoom(zoom - 0.25);
+ let rt;
+ window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 200); });
+ 
++document.getElementById('share').onclick = () => {
++  if (!book) return;
++  shareLink({
++    title: `${book.title} — فسيلة`,
++    text: book.author ? `«${book.title}» — ${book.author}` : `«${book.title}»`,
++    url: `${location.origin}/read.html?id=${book.id}`,
++  });
++};
++
+ document.getElementById('dl').onclick = async e => {
+   if (!book) return;
+   const btn = e.currentTarget;
+diff --git a/read.html b/read.html
+index 2c8b0e5..1824c89 100644
+--- a/read.html
++++ b/read.html
+@@ -128,6 +128,7 @@
+     <span class="pages" id="pageInfo"></span>
+     <button class="btn" id="zoomOut" aria-label="تصغير">−</button>
+     <button class="btn" id="zoomIn" aria-label="تكبير">+</button>
++    <button class="btn" id="share" aria-label="مشاركة هذا الملف">مشاركة</button>
+     <button class="btn" id="dl">تحميل</button>
+   </div>
+   <div id="pages"><div class="status">جارٍ فتح الملف…</div></div>
+diff --git a/sw.js b/sw.js
+index c197887..6b95c79 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,7 +1,7 @@
+ // عامل الخدمة: يجعل الموقع قابلًا للتثبيت كتطبيق، ويفتح الواجهة بسرعة.
+ // الصفحات والأكواد: الشبكة أولًا ثم النسخة المحفوظة عند انقطاع الإنترنت.
+ // ملفات PDF التي فُتحت للقراءة تُحفظ ليمكن قراءتها لاحقًا دون إنترنت.
+-const VERSION = 'fasila-v13';
++const VERSION = 'fasila-v14';
+ const SHELL = [
+   '/', '/index.html', '/read.html',
+   '/css/style.css', '/js/app.js', '/js/common.js', '/js/config.js', '/js/reader.js', '/js/notes.js', '/js/export.js', '/css/textlayer.css', '/js/pwa.js',

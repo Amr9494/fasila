@@ -1,7 +1,7 @@
 // عامل الخدمة: يجعل الموقع قابلًا للتثبيت كتطبيق، ويفتح الواجهة بسرعة.
 // الصفحات والأكواد: الشبكة أولًا ثم النسخة المحفوظة عند انقطاع الإنترنت.
 // ملفات PDF التي فُتحت للقراءة تُحفظ ليمكن قراءتها لاحقًا دون إنترنت.
-const VERSION = 'fasila-v13';
+const VERSION = 'fasila-v14';
 const SHELL = [
   '/', '/index.html', '/read.html',
   '/css/style.css', '/js/app.js', '/js/common.js', '/js/config.js', '/js/reader.js', '/js/notes.js', '/js/export.js', '/css/textlayer.css', '/js/pwa.js',

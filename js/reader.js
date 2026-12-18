@@ -1,4 +1,4 @@
-import { sb, configured, publicUrl, downloadFile } from './common.js';
+import { sb, configured, publicUrl, downloadFile, shareLink } from './common.js';
 import { setupNotes } from './notes.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38';
@@ -220,6 +220,15 @@ document.getElementById('zoomOut').onclick = () => setZoom(zoom - 0.25);
 
 let rt;
 window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 200); });
+
+document.getElementById('share').onclick = () => {
+  if (!book) return;
+  shareLink({
+    title: `${book.title} — فسيلة`,
+    text: book.author ? `«${book.title}» — ${book.author}` : `«${book.title}»`,
+    url: `${location.origin}/read.html?id=${book.id}`,
+  });
+};
 
 document.getElementById('dl').onclick = async e => {
   if (!book) return;
