@@ -1,4 +1,5 @@
 import { sb, configured, publicUrl, downloadFile } from './common.js';
+import { setupNotes } from './notes.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38';
 const pdfjsLib = await import(`${PDFJS}/build/pdf.min.mjs`);
@@ -11,7 +12,7 @@ const id = new URLSearchParams(location.search).get('id');
 
 const fail = msg => { box.innerHTML = `<div class="status">${msg}</div>`; };
 
-let pdf, book;
+let pdf, book, notes;
 let zoom = 1;                 // 1 = عرض الصفحة بعرض الشاشة (بحد أقصى 900px)
 const pageEls = [];
 const rendered = new Map();   // pageNumber -> scale used
@@ -50,6 +51,7 @@ async function init() {
     pageEls.push(el);
     observer.observe(el);
   }
+  notes = setupNotes({ bookId: id, pageEls, box });
   layout();
   updateInfo();
 }
@@ -81,6 +83,7 @@ async function renderPage(el) {
   el.querySelector('canvas')?.remove();
   el.prepend(canvas);
   if (!el.querySelector('.links')) addLinks(el, page);
+  const nl = el.querySelector('.notes'); if (nl) el.appendChild(nl);   // keep notes above links
 }
 
 // ---------- الروابط داخل الملف (الفهرس والإحالات) والروابط الخارجية ----------

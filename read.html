@@ -27,6 +27,32 @@
     .page .links { position: absolute; inset: 0; }
     .page .links a { position: absolute; display: block; border-radius: 2px; }
     .page .links a:hover { background: rgba(47,107,79,.15); outline: 1px solid rgba(47,107,79,.4); }
+    .page .notes { position: absolute; inset: 0; pointer-events: none; }
+    .annotating .page .notes { pointer-events: auto; touch-action: none; cursor: crosshair; }
+    .page .hl { position: absolute; background: rgba(255,220,0,.42); mix-blend-mode: multiply; border-radius: 2px; }
+    .page .note { position: absolute; max-width: 25%; min-width: 120px; pointer-events: auto; direction: rtl; }
+    .page .note textarea {
+      width: 100%; resize: none; overflow: hidden; border: 1px solid #e0c200; border-radius: 6px;
+      background: #fff8c4; color: #333; font: 13px/1.5 'IBM Plex Sans Arabic', sans-serif;
+      padding: 4px 6px; box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    }
+    .page .note textarea:focus { outline: 2px solid #2f6b4f; }
+    .annotating.mode-e .page .hl, .annotating .page .hl:hover { outline: 1px dashed #b33; }
+    .note-tools {
+      position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      z-index: 10; display: none; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center;
+      background: #1f4d38; padding: 8px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
+      max-width: calc(100% - 20px);
+    }
+    .note-tools.open { display: flex; }
+    .note-tools button {
+      font: 600 14px 'IBM Plex Sans Arabic', sans-serif; color: #fff; background: transparent;
+      border: 1px solid rgba(255,255,255,.35); border-radius: 10px; padding: 6px 12px; min-height: 38px; cursor: pointer;
+    }
+    .note-tools button.on { background: #fff; color: #1f4d38; }
+    .note-tools [data-done] { background: #c9a227; border-color: #c9a227; color: #1f2a24; }
+    .note-tools button { padding: 6px 10px; }
+    .note-status { color: #d8e6dd; font-size: 12px; flex-basis: 100%; text-align: center; }
     .status { color: #e8ece9; text-align: center; padding: 60px 16px; }
     @media (max-width: 600px) { .reader-bar .title { flex-basis: 100%; order: -1; } }
   </style>
