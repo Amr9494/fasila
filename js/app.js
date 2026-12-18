@@ -144,3 +144,16 @@ grid.addEventListener('click', async e => {
 });
 
 load();
+
+// إظهار حالة دخول المشرف (الجلسة محفوظة على هذا الجهاز وتبقى حتى «خروج»)
+(async () => {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    const { data: isAdmin } = await sb.rpc('is_admin');
+    if (!isAdmin) return;
+    document.getElementById('adminPill').hidden = false;
+    const l = document.getElementById('adminLink');
+    if (l) l.textContent = 'لوحة الإدارة';
+  } catch {}
+})();

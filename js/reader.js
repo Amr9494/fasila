@@ -223,9 +223,31 @@ window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layo
 
 document.getElementById('dl').onclick = async e => {
   if (!book) return;
-  e.target.disabled = true;
-  await downloadFile(book.file_path, book.file_name || `${book.title}.pdf`);
-  e.target.disabled = false;
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  const name = book.file_name || `${book.title}.pdf`;
+  const items = notes?.getItems() || [];
+  try {
+    if (pdf && items.length) {
+      // التحميل مع التظليل والملاحظات
+      const old = btn.textContent; btn.textContent = '…';
+      const { pdfWithNotes } = await import('./export.js');
+      const out = await pdfWithNotes(await pdf.getData(), items);
+      btn.textContent = old;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([out], { type: 'application/pdf' }));
+      a.download = name.replace(/\.pdf$/i, '') + ' - مع ملاحظاتي.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } else {
+      await downloadFile(book.file_path, name);
+    }
+  } catch (err) {
+    console.error(err);
+    alert('تعذّر إضافة الملاحظات إلى الملف، سيُحمَّل الملف الأصلي.');
+    await downloadFile(book.file_path, name);
+  }
+  btn.disabled = false;
 };
 
 init();

@@ -50,7 +50,9 @@ $('loginForm').addEventListener('submit', async e => {
   if (error) msg($('loginMsg'), 'البريد أو كلمة المرور غير صحيحة.');
 });
 
-logoutBtn.onclick = () => sb.auth.signOut();
+logoutBtn.onclick = () => {
+  if (confirm('تسجيل الخروج من هذا الجهاز؟ ستتوقف مزامنة ملاحظاتك عليه حتى تدخل مرة أخرى.')) sb.auth.signOut();
+};
 
 // ---------------- تحميل البيانات ----------------
 async function refresh() {

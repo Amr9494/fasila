@@ -25,6 +25,7 @@
         <input id="q" type="search" placeholder="ابحث عن كتاب أو مؤلف…" autocomplete="off">
       </label>
       <div class="header-actions">
+        <a class="btn btn-sm admin-pill" id="adminPill" href="/admin.html" hidden title="أنت مسجّل الدخول كمشرف: ملاحظاتك تُزامَن بين أجهزتك">✓ مشرف · لوحة الإدارة</a>
         <button class="btn btn-sm" id="installBtn" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>
           تثبيت التطبيق
@@ -50,7 +51,7 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap">فسيلة · <a href="/admin.html">دخول المشرف</a></div>
+    <div class="wrap">فسيلة · <a href="/admin.html" id="adminLink">دخول المشرف</a></div>
   </footer>
 
   <dialog id="iosHint">

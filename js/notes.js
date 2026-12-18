@@ -405,5 +405,5 @@ export function setupNotes({ bookId, pageEls, box }) {
   }
 
   load();
-  return { drawPage, keepOnTop };
+  return { drawPage, keepOnTop, getItems: () => items };
 }

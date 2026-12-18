@@ -173,7 +173,9 @@ img { max-width: 100%; display: block; }
 .site-footer a { color: var(--muted); }
 
 /* ---------- Install banner ---------- */
-#installBtn[hidden] { display: none; }
+#installBtn[hidden], #adminPill[hidden] { display: none; }
+.admin-pill { background: var(--green-dark); color: #fff; border-color: var(--green-dark); text-decoration: none; }
+@media (max-width: 600px) { .admin-pill { font-size: 12px; padding: 4px 8px; } }
 
 /* ---------- Admin ---------- */
 .panel {
