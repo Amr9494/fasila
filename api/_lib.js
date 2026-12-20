@@ -66,6 +66,12 @@ export function checkPassword(pw) {
 //  • data/<KEY>/library.json نسخة للزوار (ممكن تتأخر دقيقة) وفيها _rev كنقطة بداية للبحث.
 
 const dataPath = name => `data/${process.env.DATA_KEY}/${name}`;
+// الرابط الكامل للملف (head بيشتغل بالرابط الكامل بشكل مضمون)
+export function fullUrl(pathname) {
+  const raw = process.env.BLOB_STORE_ID || (process.env.BLOB_READ_WRITE_TOKEN || '').split('_')[3] || '';
+  const id = raw.replace(/^store_/, '').toLowerCase();
+  return `https://${id}.public.blob.vercel-storage.com/${pathname}`;
+}
 const revPath = n => dataPath(`rev/${String(n).padStart(8, '0')}.json`);
 const KEEP = 20;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -98,8 +104,8 @@ async function mustRead(urlOrPath) {
   throw new Error('read_failed');
 }
 
-async function exists(pathname) {
-  try { await head(pathname); return true; }
+export async function exists(pathname) {
+  try { await head(fullUrl(pathname)); return true; }
   catch (e) {
     if (e instanceof BlobNotFoundError) return false;
     throw e;
@@ -116,6 +122,8 @@ async function writeJson(pathname, data, { maxAge = 60, overwrite = true } = {})
   });
 }
 
+export { loadLatest };
+export const dataPathFor = dataPath;
 export const emptyLibrary = () => ({ categories: [], books: [], nextCategoryId: 1, nextBookId: 1 });
 
 /** يرجّع { rev, lib } لأحدث نسخة. rev = 0 يعني لسه مافيش نسخ مرقّمة */
@@ -163,12 +171,15 @@ export function mutateLibrary(fn) {
       const result = await fn(lib);
       lib._rev = rev + 1;
       try {
-        await writeJson(revPath(rev + 1), lib, { maxAge: 31536000, overwrite: false });
+        await writeJson(revPath(rev + 1), lib, { maxAge: 2592000, overwrite: false });
       } catch (e) {
-        // حد تاني لسه كاتب نفس الرقم: نعيد من الأول بأحدث نسخة
-        console.warn('rev conflict', rev + 1, e?.message);
-        await sleep(200 * (attempt + 1));
-        continue;
+        // لو الرقم ده اتكتب فعلًا (حد تاني سبقنا) نعيد بأحدث نسخة، غير كده نظهر الخطأ الحقيقي
+        console.warn('rev write failed', rev + 1, e?.name, e?.message);
+        if (await exists(revPath(rev + 1)).catch(() => false)) {
+          await sleep(200 * (attempt + 1));
+          continue;
+        }
+        throw new Error('save_failed: ' + (e?.message || e));
       }
       await writeJson(dataPath('library.json'), lib, { maxAge: 60 }).catch(e => console.warn('public copy', e));
       const old = rev + 1 - KEEP;
