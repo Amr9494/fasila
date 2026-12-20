@@ -23,7 +23,7 @@ export function readBody(req) {
 }
 
 export function configError() {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return 'blob_not_connected';
+  if (!process.env.BLOB_STORE_ID && !process.env.BLOB_READ_WRITE_TOKEN) return 'blob_not_connected';
   if (!process.env.ADMIN_PASSWORD) return 'admin_password_missing';
   if (!process.env.DATA_KEY) return 'data_key_missing';
   return null;

@@ -48,8 +48,8 @@ export const api = {
   async upload(file, folder, contentType) {
     const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
     const pathname = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { upload: blobUpload } = await import('./vendor/blob-client.js');
-    const r = await blobUpload(pathname, file, {
+    const { uploadPresigned } = await import('./vendor/blob-client.js');
+    const r = await uploadPresigned(pathname, file, {
       access: 'public',
       handleUploadUrl: '/api/upload',
       contentType: contentType || file.type || 'application/octet-stream',

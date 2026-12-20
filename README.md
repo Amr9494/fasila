@@ -18,7 +18,8 @@
 ### ٢) أنشئ مخزن الملفات في Vercel
 1. افتح مشروع **fasila** في Vercel ← تبويب **Storage** ← **Create Database** (أو Create) ← اختر **Blob**.
 2. سمّه `fasila-files`. إن سُئلت عن نوع الوصول (Access) فاختر **Public**.
-3. اربطه بمشروع fasila (**Connect**) لكل البيئات. هذا يضيف المتغير `BLOB_READ_WRITE_TOKEN` تلقائيًا.
+3. اربطه بمشروع fasila (**Connect**) لكل البيئات. هذا يضيف تلقائيًا `BLOB_STORE_ID` و`BLOB_WEBHOOK_PUBLIC_KEY`
+   (أو `BLOB_READ_WRITE_TOKEN` في الطريقة القديمة). الموقع يعمل بالطريقتين.
 
 ### ٣) أضف المتغيرات
 من **Settings ← Environment Variables** أضف:
@@ -57,6 +58,7 @@
 - حدود Vercel Blob المجانية شهريًا: **١ ج.ب تخزين**، و**١٠ ج.ب تحميل**، و**٢٠٠٠ عملية رفع/تعديل**. عند تجاوزها لا تُدفع أي رسوم، لكن التخزين يتوقف حتى تمر ٣٠ يومًا، وتصلك رسالة من Vercel قبلها.
 - ملاحظات القراءة (التظليل) تُزامن بين أجهزتك ما دمت داخلًا كمشرف.
 - عند تعديل ملفات الموقع غيّر `VERSION` في `sw.js` ليحصل المستخدمون على النسخة الجديدة.
+- لو ظهرت رسالة عن صلاحيات Blob أو OIDC عند الرفع: تأكد من **Settings ← Security ← Secure Backend Access with OIDC Federation** أنه مفعّل، ثم Redeploy.
 
 ## بنية المشروع
 ```
