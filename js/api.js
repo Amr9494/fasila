@@ -26,6 +26,7 @@ const ERRORS = {
   data_key_missing: 'لم يُضبط المتغير DATA_KEY في Vercel (انظر README).',
   already_has_data: 'المكتبة فيها بيانات بالفعل.',
   busy_try_again: 'السيرفر مشغول، حاول مرة أخرى.',
+  read_failed: 'تعذّرت قراءة المكتبة، فلم يُحفظ شيء. حاول مرة أخرى بعد قليل.',
 };
 
 let meCache = null;

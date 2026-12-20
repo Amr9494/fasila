@@ -402,14 +402,15 @@ async function checkImport() {
 function renderImport() {
   if (!manifest?.items?.length) return;
   const done = t => books.some(b => b.title === t);
+  const broken = it => books.some(b => b.title === it.title && it.category && !categories.some(c => c.id === b.category_id));
   $('importPanel').hidden = false;
   $('importList').innerHTML = manifest.items.map((it, i) => `
     <li>
       <div class="grow"><strong>${esc(it.title)}</strong>
         <div class="meta">${esc(it.category || 'بدون قسم')}${it.published === false ? ' · <span class="tag off">سيُرفع مخفيًّا</span>' : ''}</div></div>
-      <span class="meta" id="imp${i}">${done(it.title) ? 'موجود ✓' : ''}</span>
+      <span class="meta" id="imp${i}">${broken(it) ? 'القسم مفقود — سيُصلَح' : done(it.title) ? 'موجود ✓' : ''}</span>
     </li>`).join('');
-  const left = manifest.items.filter(it => !done(it.title)).length;
+  const left = manifest.items.filter(it => !done(it.title) || broken(it)).length;
   $('importGo').disabled = !left;
   if (!left) msg($('importMsg'), 'كل الملفات موجودة في المكتبة ✓', true);
 }
@@ -438,7 +439,19 @@ $('importGo').onclick = async () => {
   let ok = 0, failed = 0;
   for (const [i, it] of manifest.items.entries()) {
     const st = $('imp' + i);
-    if (books.some(b => b.title === it.title)) { st.textContent = 'موجود ✓'; continue; }
+    const existing = books.find(b => b.title === it.title);
+    if (existing) {
+      // الكتاب موجود بس قسمه اتمسح: نرجّع القسم ونربط الكتاب بيه
+      if (it.category && !categories.some(c => c.id === existing.category_id)) {
+        try {
+          const cid = await ensureCategory(it.category);
+          const lib = await api.admin('updateBook', { id: existing.id, row: { category_id: cid } });
+          categories = lib.categories; books = lib.books;
+          st.textContent = 'تم إصلاح القسم ✓'; ok++;
+        } catch (err) { st.textContent = 'فشل: ' + (err.message || err); failed++; }
+      } else st.textContent = 'موجود ✓';
+      continue;
+    }
     const uploaded = [];
     try {
       st.textContent = 'جارٍ الرفع…';
