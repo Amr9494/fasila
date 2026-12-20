@@ -1,4 +1,4 @@
-import { sb, configured, BUCKET, publicUrl, esc, fmtSize, LOGO_SVG } from './common.js';
+import { api, publicUrl, esc, fmtSize, LOGO_SVG } from './common.js';
 
 document.getElementById('logo').innerHTML = LOGO_SVG;
 
@@ -13,55 +13,55 @@ function msg(el, text, ok = false) {
   el.className = 'msg ' + (text ? (ok ? 'ok' : 'err') : '');
 }
 
-if (!configured) {
-  loginView.hidden = false;
-  msg($('loginMsg'), 'ضع رابط Supabase ومفتاحه في js/config.js أولًا.');
-  $('loginForm').querySelector('button').disabled = true;
-} else {
-  sb.auth.onAuthStateChange((_e, session) => route(session));
-  sb.auth.getSession().then(({ data }) => route(data.session));
-}
-
-let routedFor = undefined;
-async function route(session) {
-  const key = session?.user?.id || null;
-  if (key === routedFor) return;
-  routedFor = key;
-  if (!session) {
+// ---------------- الدخول ----------------
+async function route() {
+  const me = await api.me();
+  if (me.configError) {
     loginView.hidden = false; adminView.hidden = true; logoutBtn.hidden = true;
+    msg($('loginMsg'), 'الموقع لسه مش متظبط على Vercel: ' + me.configError + ' (انظر README).');
     return;
   }
-  const { data: isAdmin } = await sb.rpc('is_admin');
-  if (!isAdmin) {
-    loginView.hidden = false; adminView.hidden = true; logoutBtn.hidden = false;
-    msg($('loginMsg'), 'هذا الحساب ليس حساب مشرف. أضف بريده في جدول admins في Supabase.');
+  if (!me.admin) {
+    loginView.hidden = false; adminView.hidden = true; logoutBtn.hidden = true;
     return;
   }
   loginView.hidden = true; adminView.hidden = false; logoutBtn.hidden = false;
   await refresh();
+  await checkMigration();
   await checkImport();
 }
+route();
 
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
   msg($('loginMsg'), '');
-  const { error } = await sb.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
-  if (error) msg($('loginMsg'), 'البريد أو كلمة المرور غير صحيحة.');
+  try {
+    await api.login(f.get('password'));
+    e.target.reset();
+    await route();
+  } catch (err) {
+    msg($('loginMsg'), err.message);
+  }
 });
 
-logoutBtn.onclick = () => {
-  if (confirm('تسجيل الخروج من هذا الجهاز؟ ستتوقف مزامنة ملاحظاتك عليه حتى تدخل مرة أخرى.')) sb.auth.signOut();
+logoutBtn.onclick = async () => {
+  if (!confirm('تسجيل الخروج من هذا الجهاز؟ ستتوقف مزامنة ملاحظاتك عليه حتى تدخل مرة أخرى.')) return;
+  await api.logout();
+  await route();
 };
 
 // ---------------- تحميل البيانات ----------------
 async function refresh() {
-  const [c, b] = await Promise.all([
-    sb.from('categories').select('*').order('sort_order').order('id'),
-    sb.from('books').select('*').order('sort_order').order('created_at', { ascending: false }),
-  ]);
-  if (c.error || b.error) { alert('خطأ في تحميل البيانات: ' + (c.error || b.error).message); return; }
-  categories = c.data; books = b.data;
+  let lib;
+  try { lib = await api.library(true); }
+  catch (err) { alert('خطأ في تحميل البيانات: ' + err.message); return; }
+  apply(lib);
+}
+
+// تحديث الواجهة من رد السيرفر (كل عملية تعديل بترجّع المكتبة كاملة بعدها)
+function apply(lib) {
+  categories = lib.categories; books = lib.books;
   renderCats(); renderBooks(); fillCatSelects();
 }
 
@@ -87,19 +87,16 @@ const MIME = {
 
 async function upload(file, folder) {
   const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
-  // أسماء المسارات في Supabase يجب أن تكون بحروف لاتينية، والاسم العربي الأصلي يُحفظ في قاعدة البيانات
-  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const { error } = await sb.storage.from(BUCKET).upload(path, file, {
-    contentType: MIME[ext] || file.type || 'application/octet-stream',
-    upsert: false,
-  });
-  if (error) throw new Error(`فشل رفع ${file.name}: ${error.message}`);
-  return path;
+  try {
+    return await api.upload(file, folder, MIME[ext] || file.type || 'application/octet-stream');
+  } catch (err) {
+    throw new Error(`فشل رفع ${file.name}: ${err.message}`);
+  }
 }
 
-async function removeFiles(...paths) {
-  const list = paths.filter(Boolean);
-  if (list.length) await sb.storage.from(BUCKET).remove(list);
+async function removeFiles(...urls) {
+  const list = urls.filter(Boolean);
+  if (list.length) await api.admin('deleteFiles', { urls: list }).catch(console.warn);
 }
 
 function fileOf(form, name) {
@@ -107,10 +104,10 @@ function fileOf(form, name) {
   return f && f.size ? f : null;
 }
 
-const MAX = 50 * 1024 * 1024;
+const MAX = 200 * 1024 * 1024;
 function checkSizes(...files) {
   for (const f of files) if (f && f.size > MAX)
-    throw new Error(`الملف ${f.name} أكبر من ٥٠ م.ب (الحد في الخطة المجانية).`);
+    throw new Error(`الملف ${f.name} أكبر من ٢٠٠ م.ب.`);
 }
 
 // ---------------- إضافة كتاب ----------------
@@ -135,14 +132,12 @@ $('bookForm').addEventListener('submit', async e => {
     if (pdf) { row.file_path = await upload(pdf, 'pdf'); uploaded.push(row.file_path); row.file_name = pdf.name; row.file_size = pdf.size; }
     if (src) { row.source_path = await upload(src, 'source'); uploaded.push(row.source_path); row.source_name = src.name; row.source_size = src.size; }
     if (cover) { row.cover_path = await upload(cover, 'covers'); uploaded.push(row.cover_path); }
-    const { error } = await sb.from('books').insert(row);
-    if (error) throw error;
+    apply(await api.admin('addBook', { row }));
     const keepCat = form.elements.category_id.value;
     form.reset();
     form.elements.category_id.value = keepCat;
     form.elements.published.checked = true;
     msg(out, 'تم الحفظ ✓', true);
-    await refresh();
   } catch (err) {
     await removeFiles(...uploaded);
     msg(out, err.message || String(err));
@@ -176,10 +171,8 @@ $('bookList').addEventListener('click', async e => {
   if (del) {
     const b = books.find(x => String(x.id) === del.dataset.del);
     if (!confirm(`حذف «${b.title}» وملفاته نهائيًا؟ لا يمكن التراجع.`)) return;
-    const { error } = await sb.from('books').delete().eq('id', b.id);
-    if (error) return alert(error.message);
-    await removeFiles(b.file_path, b.source_path, b.cover_path);
-    await refresh();
+    try { apply(await api.admin('deleteBook', { id: b.id })); }
+    catch (err) { alert(err.message); }
   }
 });
 
@@ -228,11 +221,9 @@ editForm.addEventListener('submit', async e => {
     if (pdf) { row.file_path = await upload(pdf, 'pdf'); uploaded.push(row.file_path); row.file_name = pdf.name; row.file_size = pdf.size; toRemove.push(b.file_path); }
     if (src) { row.source_path = await upload(src, 'source'); uploaded.push(row.source_path); row.source_name = src.name; row.source_size = src.size; toRemove.push(b.source_path); }
     if (cover) { row.cover_path = await upload(cover, 'covers'); uploaded.push(row.cover_path); toRemove.push(b.cover_path); }
-    const { error } = await sb.from('books').update(row).eq('id', b.id);
-    if (error) throw error;
+    apply(await api.admin('updateBook', { id: b.id, row }));
     await removeFiles(...toRemove);
     $('editDlg').close();
-    await refresh();
   } catch (err) {
     await removeFiles(...uploaded);
     msg(out, err.message || String(err));
@@ -251,10 +242,9 @@ async function removePart(kind) {
   const other = kind === 'pdf' ? b.source_path : kind === 'src' ? b.file_path : true;
   if (!other) return msg($('editMsg'), 'يجب أن يبقى ملف واحد على الأقل (PDF أو المصدر). احذف الكتاب كاملًا بدلًا من ذلك.');
   if (!confirm(`حذف ${fields.label} نهائيًا؟`)) return;
-  const { error } = await sb.from('books').update(fields.clear).eq('id', b.id);
-  if (error) return msg($('editMsg'), error.message);
+  try { apply(await api.admin('updateBook', { id: b.id, row: fields.clear })); }
+  catch (err) { return msg($('editMsg'), err.message); }
   await removeFiles(b[fields.path]);
-  await refresh();
   openEdit(books.find(x => x.id === b.id));
 }
 $('rmPdf').onclick = () => removePart('pdf');
@@ -279,15 +269,15 @@ $('catForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target;
   const maxOrder = Math.max(0, ...categories.map(c => c.sort_order));
-  const { error } = await sb.from('categories').insert({
-    name: f.elements.name.value.trim(),
-    description: f.elements.description.value.trim() || null,
-    sort_order: maxOrder + 1,
-  });
-  if (error) return msg($('catMsg'), error.message);
+  try {
+    apply(await api.admin('addCategory', { row: {
+      name: f.elements.name.value.trim(),
+      description: f.elements.description.value.trim() || null,
+      sort_order: maxOrder + 1,
+    } }));
+  } catch (err) { return msg($('catMsg'), err.message); }
   f.reset();
   msg($('catMsg'), 'تمت إضافة القسم ✓', true);
-  await refresh();
 });
 
 $('catList').addEventListener('click', async e => {
@@ -295,21 +285,20 @@ $('catList').addEventListener('click', async e => {
   if (!li) return;
   const id = +li.dataset.id;
   if (e.target.closest('[data-save]')) {
-    const { error } = await sb.from('categories').update({
-      name: li.querySelector('[data-f=name]').value.trim(),
-      description: li.querySelector('[data-f=description]').value.trim() || null,
-      sort_order: +li.querySelector('.order').value || 0,
-    }).eq('id', id);
-    if (error) return msg($('catMsg'), error.message);
+    try {
+      apply(await api.admin('updateCategory', { id, row: {
+        name: li.querySelector('[data-f=name]').value.trim(),
+        description: li.querySelector('[data-f=description]').value.trim() || null,
+        sort_order: +li.querySelector('.order').value || 0,
+      } }));
+    } catch (err) { return msg($('catMsg'), err.message); }
     msg($('catMsg'), 'تم الحفظ ✓', true);
-    await refresh();
   }
   if (e.target.closest('[data-delcat]')) {
     const c = categories.find(x => x.id === id);
     if (!confirm(`حذف قسم «${c.name}»؟ الملفات التي فيه لن تُحذف، وستصبح «بدون قسم».`)) return;
-    const { error } = await sb.from('categories').delete().eq('id', id);
-    if (error) return msg($('catMsg'), error.message);
-    await refresh();
+    try { apply(await api.admin('deleteCategory', { id })); }
+    catch (err) { return msg($('catMsg'), err.message); }
   }
 });
 
@@ -382,8 +371,8 @@ $('bulkGo').onclick = async () => {
       };
       if (g.pdf) { row.file_path = await upload(g.pdf, 'pdf'); uploaded.push(row.file_path); row.file_name = g.pdf.name; row.file_size = g.pdf.size; }
       if (g.src) { row.source_path = await upload(g.src, 'source'); uploaded.push(row.source_path); row.source_name = g.src.name; row.source_size = g.src.size; }
-      const { error } = await sb.from('books').insert(row);
-      if (error) throw error;
+      const lib = await api.admin('addBook', { row });
+      categories = lib.categories; books = lib.books;
       g.status = 'تم ✓'; status.textContent = g.status; ok++;
     } catch (err) {
       await removeFiles(...uploaded);
@@ -438,12 +427,9 @@ async function ensureCategory(name) {
   if (c) return c.id;
   const extra = manifest.categories?.find(x => x.name === name);
   const maxOrder = Math.max(0, ...categories.map(x => x.sort_order));
-  const { data, error } = await sb.from('categories')
-    .insert({ name, description: extra?.description || null, sort_order: maxOrder + 1 })
-    .select().single();
-  if (error) throw error;
-  categories.push(data);
-  return data.id;
+  const lib = await api.admin('addCategory', { row: { name, description: extra?.description || null, sort_order: maxOrder + 1 } });
+  categories = lib.categories;
+  return lib.item.id;
 }
 
 $('importGo').onclick = async () => {
@@ -474,9 +460,8 @@ $('importGo').onclick = async () => {
         row.source_path = await upload(f, 'source'); uploaded.push(row.source_path);
         row.source_name = f.name; row.source_size = f.size;
       }
-      const { data, error } = await sb.from('books').insert(row).select().single();
-      if (error) throw error;
-      books.push(data);
+      const lib = await api.admin('addBook', { row });
+      categories = lib.categories; books = lib.books;
       st.textContent = 'تم ✓'; ok++;
     } catch (err) {
       await removeFiles(...uploaded);
@@ -487,4 +472,66 @@ $('importGo').onclick = async () => {
   await refresh();
   renderImport();
   btn.disabled = false;
+};
+
+// ---------------- النقل من Supabase (مرة واحدة) ----------------
+const isOld = p => typeof p === 'string' && p.includes('.supabase.co/');
+const pendingBooks = () => books.filter(b => [b.file_path, b.source_path, b.cover_path].some(isOld));
+
+async function checkMigration() {
+  let st;
+  try { st = await api.migrate.status(); } catch { return; }
+  const left = pendingBooks().length;
+  if (!st.available && !left) { $('migratePanel').hidden = true; return; }
+  $('migratePanel').hidden = false;
+  $('migrateMeta').hidden = !st.available;
+  $('migrateMeta').textContent = books.length ? '١) إعادة نقل البيانات من Supabase (يستبدل الموجود)' : '١) نقل الأقسام والكتب والملاحظات';
+  $('migrateFiles').disabled = !left;
+  $('migrateFiles').textContent = `٢) نقل الملفات إلى Vercel (${left} كتاب متبقٍ)`;
+  if (!left && books.length) msg($('migrateMsg'), 'كل الملفات انتقلت إلى Vercel ✓ — يمكنك الآن حذف مشروع Supabase، وحذف SUPABASE_URL و SUPABASE_SERVICE_KEY من Vercel.', true);
+}
+
+$('migrateMeta').onclick = async () => {
+  const out = $('migrateMsg');
+  if (books.length && !confirm('المكتبة فيها بيانات بالفعل. استبدالها بنسخة Supabase؟')) return;
+  $('migrateMeta').disabled = true;
+  msg(out, 'جارٍ نقل البيانات…', true);
+  try {
+    const r = await api.migrate.run(books.length > 0);
+    msg(out, `تم نقل ${r.categories} قسم و${r.books} كتاب و${r.notes} ملف ملاحظات ✓ — الآن اضغط «نقل الملفات».`, true);
+    await refresh();
+    await checkMigration();
+  } catch (err) { msg(out, err.message); }
+  $('migrateMeta').disabled = false;
+};
+
+$('migrateFiles').onclick = async () => {
+  const out = $('migrateMsg'), btn = $('migrateFiles');
+  btn.disabled = true;
+  let ok = 0, failed = 0;
+  const list = pendingBooks();
+  for (const [i, b] of list.entries()) {
+    msg(out, `جارٍ نقل «${b.title}» (${i + 1} من ${list.length})…`, true);
+    const row = {}, uploaded = [];
+    try {
+      for (const [key, folder, nameKey] of [['file_path', 'pdf', 'file_name'], ['source_path', 'source', 'source_name'], ['cover_path', 'covers', null]]) {
+        if (!isOld(b[key])) continue;
+        const r = await fetch(b[key]);
+        if (!r.ok) throw new Error(`تعذّر تحميل الملف من Supabase (${r.status})`);
+        const blob = await r.blob();
+        const name = (nameKey && b[nameKey]) || decodeURIComponent(b[key].split('/').pop());
+        const file = new File([blob], name, { type: blob.type });
+        row[key] = await upload(file, folder);
+        uploaded.push(row[key]);
+      }
+      apply(await api.admin('updateBook', { id: b.id, row }));
+      ok++;
+    } catch (err) {
+      console.error(err);
+      await removeFiles(...uploaded);
+      failed++;
+    }
+  }
+  msg(out, `تم نقل ملفات ${ok} كتاب${failed ? ` — وفشل ${failed}، اضغط الزر مرة أخرى لإعادة المحاولة` : ''}`, !failed);
+  await checkMigration();
 };

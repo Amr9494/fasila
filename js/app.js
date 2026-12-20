@@ -1,4 +1,4 @@
-import { sb, configured, publicUrl, esc, fmtSize, fmtNum, normalize, downloadFile, shareLink, ICON_SHARE, LOGO_SVG } from './common.js';
+import { api, publicUrl, esc, fmtSize, fmtNum, normalize, downloadFile, shareLink, ICON_SHARE, LOGO_SVG } from './common.js';
 
 document.getElementById('logo').innerHTML = LOGO_SVG;
 
@@ -38,23 +38,16 @@ export function sourceLabel(name) {
 }
 
 async function load() {
-  if (!configured) {
-    grid.innerHTML = `<div class="notice">لم يُربط الموقع بقاعدة البيانات بعد.<br>
-      ضع رابط مشروع Supabase ومفتاحه في الملف <code>js/config.js</code>.</div>`;
-    return;
-  }
-  const [c, b] = await Promise.all([
-    sb.from('categories').select('*').order('sort_order').order('id'),
-    sb.from('books').select('*').eq('published', true)
-      .order('sort_order').order('created_at', { ascending: false }),
-  ]);
-  if (c.error || b.error) {
+  let lib;
+  try {
+    lib = await api.library();
+  } catch (err) {
     grid.innerHTML = `<div class="notice">تعذّر تحميل المكتبة. حاول مرة أخرى لاحقًا.</div>`;
-    console.error(c.error || b.error);
+    console.error(err);
     return;
   }
-  categories = c.data;
-  books = b.data;
+  categories = lib.categories;
+  books = lib.books;
   if (activeCat !== 'all' && !categories.some(x => String(x.id) === activeCat)) activeCat = 'all';
   renderChips();
   render();
@@ -175,10 +168,8 @@ load();
 // إظهار حالة دخول المشرف (الجلسة محفوظة على هذا الجهاز وتبقى حتى «خروج»)
 (async () => {
   try {
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) return;
-    const { data: isAdmin } = await sb.rpc('is_admin');
-    if (!isAdmin) return;
+    const { admin } = await api.me();
+    if (!admin) return;
     document.getElementById('adminPill').hidden = false;
     const l = document.getElementById('adminLink');
     if (l) l.textContent = 'لوحة الإدارة';

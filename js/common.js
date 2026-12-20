@@ -1,15 +1,9 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, BUCKET } from './config.js';
-
-export const configured =
-  !SUPABASE_URL.includes('YOUR-PROJECT') && !SUPABASE_ANON_KEY.includes('YOUR-ANON-KEY');
-
-export const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-export { BUCKET };
+// الملفات بقت على Vercel Blob، والمسار المتخزن هو الرابط الكامل للملف
+export { api } from './api.js';
+export const configured = true;
 
 export function publicUrl(path) {
-  if (!path) return '';
-  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  return path || '';
 }
 
 export function esc(s) {
@@ -55,7 +49,7 @@ export async function downloadFile(path, name) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   } catch {
-    window.open(url + '?download=', '_blank');
+    window.open(url + (url.includes('?') ? '&' : '?') + 'download=1', '_blank');
   }
 }
 

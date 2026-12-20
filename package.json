@@ -1,0 +1,9 @@
+{
+  "name": "fasila",
+  "private": true,
+  "type": "module",
+  "description": "فسيلة — مكتبة القرآن والفقه (موقع ثابت + Vercel Functions + Vercel Blob)",
+  "dependencies": {
+    "@vercel/blob": "^3.0.0"
+  }
+}

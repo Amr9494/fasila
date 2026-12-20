@@ -2,8 +2,8 @@
 // - حدّد كلامًا ← تظهر قائمة: «تظليل» أو «تظليل + ملاحظة».
 // - اضغط على تظليل موجود ← «ملاحظة» أو «حذف».
 // - اضغط مطوّلًا (أو زر الفأرة الأيمن) في أي مكان ← «إضافة ملاحظة هنا».
-// تُحفظ على الجهاز دائمًا، وتُزامَن عبر Supabase إذا كان المشرف مسجّل الدخول.
-import { sb } from './common.js';
+// تُحفظ على الجهاز دائمًا، وتُزامَن عبر السيرفر إذا كان المشرف مسجّل الدخول.
+import { api } from './common.js';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const pct = v => `${(v * 100).toFixed(3)}%`;
@@ -515,11 +515,10 @@ export function setupNotes({ bookId, pageEls, box, ratio = 1.414 }) {
   }
 
   async function push() {
-    const { error } = await sb.from('annotations').upsert(
-      { book_id: +bookId, data: items, updated_at: new Date(updated).toISOString() },
-      { onConflict: 'book_id,owner' });
-    if (error) { console.warn(error); setStatus('💾', 'محفوظ على هذا الجهاز فقط (تعذّرت المزامنة)'); }
-    else setStatus('☁', 'ملاحظاتك محفوظة ومزامَنة');
+    try {
+      await api.notes.put(bookId, items, new Date(updated).toISOString());
+      setStatus('☁', 'ملاحظاتك محفوظة ومزامَنة');
+    } catch (error) { console.warn(error); setStatus('💾', 'محفوظ على هذا الجهاز فقط (تعذّرت المزامنة)'); }
   }
 
   // تحويل الصيغة القديمة (مستطيل واحد) إلى الجديدة
@@ -534,14 +533,14 @@ export function setupNotes({ bookId, pageEls, box, ratio = 1.414 }) {
     setStatus('', '');
     drawAll();
     try {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) return;
-      const { data: isAdmin } = await sb.rpc('is_admin');
+      const { admin: isAdmin } = await api.me();
       if (!isAdmin) return;
       admin = true;
-      const { data, error } = await sb.from('annotations')
-        .select('data, updated_at').eq('book_id', bookId).maybeSingle();
-      if (error) { console.warn(error); setStatus('💾', 'محفوظ على هذا الجهاز فقط (تعذّرت المزامنة)'); return; }
+      let data;
+      try {
+        const r = await api.notes.get(bookId);
+        data = r && Array.isArray(r.data) ? r : null;
+      } catch (error) { console.warn(error); setStatus('💾', 'محفوظ على هذا الجهاز فقط (تعذّرت المزامنة)'); return; }
       const remoteT = data ? Date.parse(data.updated_at) : 0;
       if (data && remoteT > updated) {
         items = upgrade(data.data); updated = remoteT;

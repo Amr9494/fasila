@@ -26,7 +26,7 @@
     <section class="panel login-box" id="loginView" hidden>
       <h2>دخول المشرف</h2>
       <form id="loginForm" class="form-grid">
-        <label class="field full">البريد الإلكتروني<input type="email" name="email" required autocomplete="username" dir="ltr"></label>
+        <input type="text" name="username" value="admin" autocomplete="username" hidden>
         <label class="field full">كلمة المرور<input type="password" name="password" required autocomplete="current-password" dir="ltr"></label>
         <div class="full"><button class="btn btn-primary" type="submit">دخول</button></div>
       </form>
@@ -34,6 +34,17 @@
     </section>
 
     <div id="adminView" hidden>
+      <!-- النقل من Supabase (مرة واحدة) -->
+      <section class="panel" id="migratePanel" hidden>
+        <h2>النقل من Supabase إلى Vercel</h2>
+        <p class="meta" style="margin-top:-6px">خطوة لمرة واحدة: اضغط الزر الأول لنقل الأقسام والكتب والملاحظات، ثم الثاني لنقل ملفات PDF والمصادر والأغلفة. لا تحذف مشروع Supabase قبل أن تظهر رسالة «كل الملفات انتقلت».</p>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-primary" id="migrateMeta">١) نقل الأقسام والكتب والملاحظات</button>
+          <button class="btn btn-primary" id="migrateFiles" disabled>٢) نقل الملفات إلى Vercel</button>
+        </div>
+        <div class="msg" id="migrateMsg"></div>
+      </section>
+
       <!-- استيراد الملفات الجاهزة من المستودع -->
       <section class="panel" id="importPanel" hidden>
         <h2>ملفات جاهزة للاستيراد</h2>

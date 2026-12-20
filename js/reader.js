@@ -1,4 +1,4 @@
-import { sb, configured, publicUrl, downloadFile, shareLink } from './common.js';
+import { api, publicUrl, downloadFile, shareLink } from './common.js';
 import { setupNotes } from './notes.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38';
@@ -18,10 +18,15 @@ const pageEls = [];
 const rendered = new Map();   // pageNumber -> scale used
 
 async function init() {
-  if (!configured) return fail('لم يُربط الموقع بقاعدة البيانات بعد.');
   if (!id) return fail('لم يُحدَّد الملف.');
-  const { data, error } = await sb.from('books').select('*').eq('id', id).maybeSingle();
-  if (error || !data || !data.file_path) return fail('الملف غير موجود.');
+  // الكتب المخفية بتظهر للمشرف بس
+  let data = null;
+  try {
+    const pub = await api.library();
+    data = pub.books.find(b => String(b.id) === String(id));
+    if (!data && (await api.me()).admin) data = (await api.library(true)).books.find(b => String(b.id) === String(id));
+  } catch (e) { console.error(e); }
+  if (!data || !data.file_path) return fail('الملف غير موجود.');
   book = data;
   document.title = `${book.title} — فسيلة`;
   titleEl.textContent = book.title;
