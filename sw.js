@@ -1,10 +1,11 @@
 // عامل الخدمة: يجعل الموقع قابلًا للتثبيت كتطبيق، ويفتح الواجهة بسرعة.
 // الصفحات والأكواد: الشبكة أولًا ثم النسخة المحفوظة عند انقطاع الإنترنت.
 // ملفات PDF التي فُتحت للقراءة تُحفظ ليمكن قراءتها لاحقًا دون إنترنت.
-const VERSION = 'fasila-v17';
+const VERSION = 'fasila-v18';
 const SHELL = [
-  '/', '/index.html', '/read.html',
-  '/css/style.css', '/js/app.js', '/js/common.js', '/js/api.js', '/js/vendor/blob-client.js', '/js/reader.js', '/js/notes.js', '/js/export.js', '/css/textlayer.css', '/js/pwa.js',
+  '/', '/index.html', '/read.html', '/mutoon.html',
+  '/css/style.css', '/css/mutoon.css', '/js/app.js', '/js/common.js', '/js/api.js', '/js/vendor/blob-client.js', '/js/reader.js', '/js/notes.js', '/js/export.js', '/js/mutoon.js', '/css/textlayer.css', '/js/pwa.js',
+  '/data/mutoon/index.json',
   '/assets/icon.svg', '/assets/icon-192.png', '/manifest.webmanifest',
 ];
 const PDF_CACHE = 'fasila-pdfs';
@@ -44,8 +45,8 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // ملفات الموقع نفسه: الشبكة أولًا
-  if (url.origin === location.origin && !url.pathname.startsWith('/admin') && !url.pathname.startsWith('/import/') && !url.pathname.startsWith('/api/')) {
+  // ملفات الموقع نفسه: الشبكة أولًا (باستثناء ملفات الصوت حتى لا يتعارض الكاش مع طلبات Range)
+  if (url.origin === location.origin && !url.pathname.startsWith('/admin') && !url.pathname.startsWith('/import/') && !url.pathname.startsWith('/api/') && !url.pathname.startsWith('/audio/')) {
     e.respondWith(
       fetch(req).then(res => {
         if (res.ok) caches.open(VERSION).then(c => c.put(req, res.clone()));
