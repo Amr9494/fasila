@@ -1,16 +1,79 @@
-import { api, publicUrl, downloadFile, shareLink } from './common.js';
+import { api, publicUrl, downloadFile, shareLink, fmtSize, fmtNum } from './common.js';
 import { setupNotes } from './notes.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38';
-const pdfjsLib = await import(`${PDFJS}/build/pdf.min.mjs`);
-pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS}/build/pdf.worker.min.mjs`;
+let pdfjsLib = null;
 
 const box = document.getElementById('pages');
 const titleEl = document.getElementById('title');
 const pageInfo = document.getElementById('pageInfo');
 const id = new URLSearchParams(location.search).get('id');
 
-const fail = msg => { box.innerHTML = `<div class="status">${msg}</div>`; };
+const fail = (msg, { retry = false, canDownload = false } = {}) => {
+  box.innerHTML = `<div class="status"><div>${msg}</div><div class="status-actions"></div></div>`;
+  const actions = box.querySelector('.status-actions');
+  if (retry) {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.textContent = 'إعادة المحاولة';
+    b.onclick = () => location.reload();
+    actions.appendChild(b);
+  }
+  if (canDownload && book?.file_path) {
+    const b = document.createElement('button');
+    b.className = 'btn btn-primary';
+    b.textContent = 'تحميل الملف مباشرة';
+    b.onclick = () => downloadFile(book.file_path, book.file_name || `${book.title}.pdf`);
+    actions.appendChild(b);
+  }
+};
+
+function renderProgress() {
+  box.innerHTML = `
+    <div class="status">
+      <div class="prog-title">جارٍ فتح الملف…</div>
+      <div class="prog"><i id="progFill"></i></div>
+      <div class="prog-meta" id="progMeta"></div>
+      <div class="status-hint" id="stallHint" hidden>
+        التحميل يستغرق وقتًا أطول من المعتاد — قد يكون الاتصال بطيئًا أو محجوبًا.
+        <div class="status-actions">
+          <button class="btn" id="retryBtn">إعادة المحاولة</button>
+          <button class="btn btn-primary" id="directDlBtn">تحميل الملف مباشرة</button>
+        </div>
+      </div>
+    </div>`;
+  const fill = document.getElementById('progFill');
+  const meta = document.getElementById('progMeta');
+  const title = box.querySelector('.prog-title');
+  const hint = document.getElementById('stallHint');
+  document.getElementById('retryBtn').onclick = () => location.reload();
+  document.getElementById('directDlBtn').onclick = () => {
+    if (book?.file_path) downloadFile(book.file_path, book.file_name || `${book.title}.pdf`);
+  };
+  let stallTimer = null;
+  const resetStall = () => {
+    clearTimeout(stallTimer);
+    if (hint) hint.hidden = true;
+    stallTimer = setTimeout(() => { if (hint) hint.hidden = false; }, 18000);
+  };
+  resetStall();
+  return {
+    update(loaded, total) {
+      resetStall();
+      const tot = total || book?.file_size || 0;
+      if (tot > 0 && loaded > 0) {
+        const pct = Math.min(100, Math.round((loaded / tot) * 100));
+        fill.style.width = `${pct}%`;
+        title.textContent = `جارٍ فتح الملف… ${fmtNum(pct)}٪`;
+        meta.textContent = `${fmtSize(loaded)} / ${fmtSize(tot)}`;
+      } else if (loaded > 0) {
+        title.textContent = 'جارٍ فتح الملف…';
+        meta.textContent = fmtSize(loaded);
+      }
+    },
+    done() { clearTimeout(stallTimer); },
+  };
+}
 
 let pdf, book, notes, pageW = 1, pageH = 1.414;
 let zoom = 1;                 // 1 = عرض الصفحة بعرض الشاشة (بحد أقصى 900px)
@@ -31,21 +94,39 @@ async function init() {
   document.title = `${book.title} — فسيلة`;
   titleEl.textContent = book.title;
 
+  const progress = renderProgress();
+
   try {
-    pdf = await pdfjsLib.getDocument({
+    pdfjsLib = await import(`${PDFJS}/build/pdf.min.mjs`);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS}/build/pdf.worker.min.mjs`;
+  } catch (e) {
+    progress.done();
+    console.error(e);
+    return fail('تعذّر تحميل عارض ملفات PDF. تحقق من الاتصال أو حمّل الملف مباشرة.', { retry: true, canDownload: true });
+  }
+
+  let first;
+  try {
+    // تحميل تدريجي (Range/Stream) لعرض الصفحات الأولى فورًا دون انتظار تحميل الملف كاملًا
+    const task = pdfjsLib.getDocument({
       url: publicUrl(book.file_path),
       cMapUrl: `${PDFJS}/cmaps/`,
       cMapPacked: true,
       standardFontDataUrl: `${PDFJS}/standard_fonts/`,
-      disableRange: true,   // تحميل الملف كاملًا ليُحفظ للقراءة دون إنترنت
-      disableStream: true,
-    }).promise;
+      disableRange: false,
+      disableStream: false,
+      disableAutoFetch: true,
+    });
+    task.onProgress = ({ loaded, total }) => progress.update(loaded, total);
+    pdf = await task.promise;
+    first = await pdf.getPage(1);
+    progress.done();
   } catch (e) {
+    progress.done();
     console.error(e);
-    return fail('تعذّر فتح ملف PDF. يمكنك تحميله بدلًا من ذلك.');
+    return fail('تعذّر فتح ملف PDF. يمكنك إعادة المحاولة أو تحميله بدلًا من ذلك.', { retry: true, canDownload: true });
   }
   box.innerHTML = '';
-  const first = await pdf.getPage(1);
   const vp = first.getViewport({ scale: 1 });
   pageW = vp.width; pageH = vp.height;
   for (let n = 1; n <= pdf.numPages; n++) {
