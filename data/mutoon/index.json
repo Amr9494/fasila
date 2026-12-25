@@ -1,0 +1,41 @@
+[
+  {
+    "id": "tuhfa",
+    "title": "تحفة الأطفال والغلمان",
+    "shortTitle": "تحفة الأطفال",
+    "subtitle": "في تجويد القرآن",
+    "author": "الإمام سليمان الجمزوري (ت بعد ١١٩٨هـ)",
+    "color": "#2f6b4f",
+    "color2": "#1f4d38",
+    "chaptersCount": 13,
+    "versesCount": 61,
+    "hasAudio": true,
+    "file": "/data/mutoon/tuhfa.json"
+  },
+  {
+    "id": "jazariyyah",
+    "title": "المقدمة الجزرية",
+    "shortTitle": "الجزرية",
+    "subtitle": "فيما يجب على قارئ القرآن أن يعلمه",
+    "author": "الإمام محمد بن الجزري (ت ٨٣٣هـ)",
+    "color": "#b8893b",
+    "color2": "#6e4f1f",
+    "chaptersCount": 18,
+    "versesCount": 109,
+    "hasAudio": false,
+    "file": "/data/mutoon/jazariyyah.json"
+  },
+  {
+    "id": "shatibiyyah",
+    "title": "حرز الأماني ووجه التهاني",
+    "shortTitle": "الشاطبية",
+    "subtitle": "في القراءات السبع",
+    "author": "الإمام القاسم بن فيرّه الشاطبي (ت ٥٩٠هـ)",
+    "color": "#3f7d8c",
+    "color2": "#22404f",
+    "chaptersCount": 78,
+    "versesCount": 1173,
+    "hasAudio": false,
+    "file": "/data/mutoon/shatibiyyah.json"
+  }
+]

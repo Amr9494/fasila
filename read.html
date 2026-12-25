@@ -117,7 +117,12 @@
     .notes-panel .body span { white-space: pre-wrap; word-break: break-word; }
     .notes-panel .muted { color: #aaa; }
     .notes-panel .empty { color: #6b7a71; padding: 24px 16px; text-align: center; line-height: 1.8; }
-    .status { color: #e8ece9; text-align: center; padding: 60px 16px; }
+    .status { color: #e8ece9; text-align: center; padding: 60px 16px; line-height: 1.8; }
+    .status .prog { width: min(280px, 80vw); height: 6px; background: rgba(255,255,255,.2); border-radius: 99px; margin: 14px auto 8px; overflow: hidden; }
+    .status .prog i { display: block; height: 100%; width: 0; background: #6fd3a0; border-radius: 99px; transition: width .2s ease; }
+    .status .prog-meta { font-size: 13px; opacity: .85; direction: rtl; }
+    .status .status-actions { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .status .status-hint { margin-top: 14px; font-size: 13px; color: #f6d365; }
     @media (max-width: 600px) { .reader-bar .title { flex-basis: 100%; order: -1; } }
   </style>
 </head>

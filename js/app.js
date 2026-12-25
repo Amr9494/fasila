@@ -57,12 +57,14 @@ function renderChips() {
   const count = id => books.filter(b => String(b.category_id) === String(id)).length;
   const items = [{ id: 'all', name: 'الكل', n: books.length },
     ...categories.map(c => ({ id: String(c.id), name: c.name, n: count(c.id) }))];
-  chips.innerHTML = items.map(i => {
+  const chipsHtml = items.map(i => {
     const st = i.id === 'all' ? '' : ` style="${catStyle(+i.id).style}"`;
     const dot = i.id === 'all' ? '' : '<span class="dot"></span>';
     return `<button class="chip ${i.id === activeCat ? 'active' : ''}" data-id="${i.id}"${st}>
        ${dot}${esc(i.name)}<span class="count">${fmtNum(i.n)}</span></button>`;
-  }).join('');
+  });
+  chipsHtml.splice(1, 0, '<a class="chip chip-mutoon" href="/mutoon.html">متون</a>');
+  chips.innerHTML = chipsHtml.join('');
   const cat = categories.find(x => String(x.id) === activeCat);
   catDesc.textContent = cat?.description || '';
   shareCat.hidden = !cat;
