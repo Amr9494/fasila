@@ -242,6 +242,15 @@ function renderChapter(matn, chIdx) {
     ? ch.verses.map((v, idx) => ({ v, idx })).filter(({ v }) => normalize(`${v.a} ${v.b}`).includes(term))
     : ch.verses.map((v, idx) => ({ v, idx }));
 
+  const defaultRangeTo = Math.min(4, ch.verses.length - 1);
+  const rangeRowHtml = ch.verses.length > 1 ? `
+      <div class="range-row">
+        <span>مقطع محدد:</span>
+        <label>من <select id="rangeFrom" aria-label="من البيت">${ch.verses.map((v, i) => `<option value="${i}" ${i === 0 ? 'selected' : ''}>البيت ${fmtNum(v.n)}</option>`).join('')}</select></label>
+        <label>إلى <select id="rangeTo" aria-label="إلى البيت">${ch.verses.map((v, i) => `<option value="${i}" ${i === defaultRangeTo ? 'selected' : ''}>البيت ${fmtNum(v.n)}</option>`).join('')}</select></label>
+        <button type="button" class="btn btn-sm" id="playRangeBtn">▶ تشغيل المقطع</button>
+      </div>` : '';
+
   const playerHtml = timed ? `
     <section class="player-bar" id="playerBar">
       <div class="player-row">
@@ -253,8 +262,9 @@ function renderChapter(matn, chIdx) {
           <button type="button" class="btn btn-sm" id="slowBtn" title="إبطاء القراءة لتسهيل الحفظ">بطيء</button>
         </div>
       </div>
+      ${rangeRowHtml}
       <div class="player-hint">
-        <span id="playerStatus" class="player-status">اضغط «تشغيل الباب» أو اضغط على أي بيت لتشغيله منفردًا</span>
+        <span id="playerStatus" class="player-status">اضغط «تشغيل الباب» أو اختر مقطعًا محددًا أو اضغط على أي بيت منفردًا</span>
         <span id="playerErr" class="player-err" hidden>تعذّر تشغيل الصوت، تحقق من الاتصال.</span>
       </div>
       <audio id="matnAudio" preload="metadata" src="${esc(ch.audio)}"></audio>
@@ -341,6 +351,9 @@ function renderChapter(matn, chIdx) {
 function setupVersePlayer(ch) {
   const audio = document.getElementById('matnAudio');
   const playAllBtn = document.getElementById('playAllBtn');
+  const playRangeBtn = document.getElementById('playRangeBtn');
+  const rangeFromEl = document.getElementById('rangeFrom');
+  const rangeToEl = document.getElementById('rangeTo');
   const slowBtn = document.getElementById('slowBtn');
   const statusEl = document.getElementById('playerStatus');
   const errEl = document.getElementById('playerErr');
@@ -352,7 +365,7 @@ function setupVersePlayer(ch) {
   const endOf = i => verses[i].times[verses[i].times.length - 1];
 
   let playing = false;
-  let mode = 'all'; // 'all' | verseIndex
+  let mode = 'all'; // 'all' | verseIndex | { from: number, to: number }
   let repeat = 1;
   let slow = false;
   let left = 0;
@@ -360,9 +373,12 @@ function setupVersePlayer(ch) {
   let lastActiveVerse = -1;
   let lastActiveWordKey = '';
 
-  const bounds = () => mode === 'all'
-    ? { from: startOf(0), to: endOf(verses.length - 1) }
-    : { from: startOf(mode), to: endOf(mode) };
+  const isRange = m => typeof m === 'object' && m !== null;
+  const bounds = () => {
+    if (mode === 'all') return { from: startOf(0), to: endOf(verses.length - 1) };
+    if (isRange(mode)) return { from: startOf(mode.from), to: endOf(mode.to) };
+    return { from: startOf(mode), to: endOf(mode) };
+  };
 
   function clearHighlight() {
     document.querySelectorAll('.verse.playing').forEach(el => {
@@ -377,27 +393,36 @@ function setupVersePlayer(ch) {
 
   function updateUI() {
     playAllBtn.textContent = playing && mode === 'all' ? '⏸ إيقاف مؤقت' : '▶ تشغيل الباب';
+    if (playRangeBtn) {
+      const rangeActive = playing && isRange(mode);
+      playRangeBtn.textContent = rangeActive ? '⏸ إيقاف المقطع' : '▶ تشغيل المقطع';
+      playRangeBtn.classList.toggle('on', rangeActive);
+    }
     slowBtn.classList.toggle('on', slow);
     document.querySelectorAll('[data-rep]').forEach(b => b.classList.toggle('on', +b.dataset.rep === repeat));
+    const repInfo = repeat > 1 ? ` · التكرار ${fmtNum(repeat - left)} / ${fmtNum(repeat)}` : '';
     if (!playing) {
-      statusEl.textContent = 'اضغط «تشغيل الباب» أو اضغط على أي بيت لتشغيله منفردًا';
+      statusEl.textContent = 'اضغط «تشغيل الباب» أو اختر مقطعًا محددًا أو اضغط على أي بيت منفردًا';
     } else if (mode === 'all') {
-      const repInfo = repeat > 1 ? ` · التكرار ${fmtNum(repeat - left)} / ${fmtNum(repeat)}` : '';
       statusEl.textContent = `جاري تشغيل الباب كاملًا${repInfo}`;
+    } else if (isRange(mode)) {
+      const a = verses[mode.from].n, b = verses[mode.to].n;
+      statusEl.textContent = (a === b ? `البيت ${fmtNum(a)}` : `الأبيات ${fmtNum(a)} – ${fmtNum(b)}`) + repInfo;
     } else {
-      const repInfo = repeat > 1 ? ` · التكرار ${fmtNum(repeat - left)} / ${fmtNum(repeat)}` : '';
       statusEl.textContent = `البيت ${fmtNum(verses[mode].n)}${repInfo}`;
     }
   }
 
   function highlightAt(t) {
     let vi = -1;
-    if (mode !== 'all') {
+    if (typeof mode === 'number') {
       vi = mode;
     } else {
-      for (let i = 0; i < verses.length; i++) {
+      const lo = isRange(mode) ? mode.from : 0;
+      const hi = isRange(mode) ? mode.to : verses.length - 1;
+      for (let i = lo; i <= hi; i++) {
         const s = startOf(i) - 0.05;
-        const e = i + 1 < verses.length ? startOf(i + 1) - 0.05 : endOf(i) + 1;
+        const e = i + 1 <= hi ? startOf(i + 1) - 0.05 : endOf(i) + 1;
         if (t >= s && t < e) { vi = i; break; }
       }
     }
@@ -445,7 +470,8 @@ function setupVersePlayer(ch) {
     errEl.hidden = true;
     mode = m;
     left = repeat - 1;
-    const s = startOf(m === 'all' ? 0 : m);
+    const firstIdx = m === 'all' ? 0 : isRange(m) ? m.from : m;
+    const s = startOf(firstIdx);
     if (audio.readyState < 1) {
       audio.addEventListener('loadedmetadata', () => jump(s), { once: true });
     } else {
@@ -505,6 +531,24 @@ function setupVersePlayer(ch) {
       startMode('all');
     }
   });
+
+  if (rangeFromEl && rangeToEl && playRangeBtn) {
+    rangeFromEl.addEventListener('change', () => {
+      if (+rangeFromEl.value > +rangeToEl.value) rangeToEl.value = rangeFromEl.value;
+    });
+    rangeToEl.addEventListener('change', () => {
+      if (+rangeToEl.value < +rangeFromEl.value) rangeFromEl.value = rangeToEl.value;
+    });
+    playRangeBtn.addEventListener('click', () => {
+      const from = +rangeFromEl.value;
+      const to = +rangeToEl.value;
+      if (playing && isRange(mode) && mode.from === from && mode.to === to) {
+        audio.pause();
+        return;
+      }
+      startMode({ from, to });
+    });
+  }
 
   document.querySelectorAll('[data-rep]').forEach(btn => {
     btn.addEventListener('click', () => {
