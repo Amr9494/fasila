@@ -1,7 +1,7 @@
 // عامل الخدمة: يجعل الموقع قابلًا للتثبيت كتطبيق، ويفتح الواجهة بسرعة.
 // الصفحات والأكواد: الشبكة أولًا ثم النسخة المحفوظة عند انقطاع الإنترنت.
 // ملفات PDF التي فُتحت للقراءة تُحفظ ليمكن قراءتها لاحقًا دون إنترنت.
-const VERSION = 'fasila-v19';
+const VERSION = 'fasila-v20';
 const SHELL = [
   '/', '/index.html', '/read.html', '/mutoon.html',
   '/css/style.css', '/css/mutoon.css', '/js/app.js', '/js/common.js', '/js/api.js', '/js/vendor/blob-client.js', '/js/reader.js', '/js/notes.js', '/js/export.js', '/js/mutoon.js', '/css/textlayer.css', '/js/pwa.js',
