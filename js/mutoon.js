@@ -292,6 +292,13 @@ function renderChapter(matn, chIdx) {
       </div>`;
   }).join('') : '<div class="empty">لا توجد أبيات مطابقة للبحث في هذا الباب.</div>';
 
+  const sidebarItemsHtml = matn.chapters.map((c, idx) => `
+    <a class="side-ch ${idx === chIdx ? 'active' : ''}" href="/mutoon.html?m=${encodeURIComponent(matn.id)}&c=${encodeURIComponent(c.id)}" data-nav-c="${esc(c.id)}" data-search="${esc(normalize(c.title))}" title="${esc(c.title)}">
+      <span class="s-num">${fmtNum(+c.id)}</span>
+      <span class="s-title">${esc(c.title)}</span>
+      <span class="s-cnt">${fmtNum(c.verses.length)}</span>
+    </a>`).join('');
+
   app.innerHTML = `
     <div class="crumb-bar">
       <nav class="crumb" aria-label="المسار">
@@ -307,18 +314,46 @@ function renderChapter(matn, chIdx) {
       </div>
     </div>
 
-    <section class="matn-head" style="--c:${matn.color}">
-      <h1>${esc(ch.title)}</h1>
-      <p class="sub">${esc(matn.title)} · الباب ${fmtNum(chIdx + 1)} من ${fmtNum(matn.chapters.length)} · ${fmtNum(ch.verses.length)} ${ch.verses.length === 1 ? 'بيت' : 'أبيات'}</p>
-    </section>
+    <div class="ch-layout">
+      <aside class="ch-sidebar" aria-label="أبواب المتن">
+        <div class="side-head">
+          <div class="side-head-title">
+            <span>أبواب ${esc(matn.shortTitle)}</span>
+            <small>${fmtNum(matn.chapters.length)} بابًا</small>
+          </div>
+          <input class="side-filter" id="sideFilter" type="search" placeholder="تصفية الأبواب…" autocomplete="off">
+        </div>
+        <nav class="side-list" id="sideList">${sidebarItemsHtml}</nav>
+      </aside>
 
-    ${playerHtml}
-    <section class="verses" id="versesBox">${versesHtml}</section>
+      <div class="ch-content">
+        <section class="matn-head" style="--c:${matn.color}">
+          <h1>${esc(ch.title)}</h1>
+          <p class="sub">${esc(matn.title)} · الباب ${fmtNum(chIdx + 1)} من ${fmtNum(matn.chapters.length)} · ${fmtNum(ch.verses.length)} ${ch.verses.length === 1 ? 'بيت' : 'أبيات'}</p>
+        </section>
 
-    <nav class="ch-nav" aria-label="التنقل بين الأبواب">
-      ${prev ? `<a class="btn" href="/mutoon.html?m=${encodeURIComponent(matn.id)}&c=${encodeURIComponent(prev.id)}" data-nav-c="${esc(prev.id)}">→ السابق: ${esc(prev.title)}</a>` : '<span></span>'}
-      ${next ? `<a class="btn btn-primary" href="/mutoon.html?m=${encodeURIComponent(matn.id)}&c=${encodeURIComponent(next.id)}" data-nav-c="${esc(next.id)}">التالي: ${esc(next.title)} ←</a>` : ''}
-    </nav>`;
+        ${playerHtml}
+        <section class="verses" id="versesBox">${versesHtml}</section>
+
+        <nav class="ch-nav" aria-label="التنقل بين الأبواب">
+          ${prev ? `<a class="btn" href="/mutoon.html?m=${encodeURIComponent(matn.id)}&c=${encodeURIComponent(prev.id)}" data-nav-c="${esc(prev.id)}">→ السابق: ${esc(prev.title)}</a>` : '<span></span>'}
+          ${next ? `<a class="btn btn-primary" href="/mutoon.html?m=${encodeURIComponent(matn.id)}&c=${encodeURIComponent(next.id)}" data-nav-c="${esc(next.id)}">التالي: ${esc(next.title)} ←</a>` : ''}
+        </nav>
+      </div>
+    </div>`;
+
+  // تمرير القائمة الجانبية على الكمبيوتر إلى الباب النشط
+  app.querySelector('.side-ch.active')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+
+  // تصفية سريعة للأبواب في الشريط الجانبي
+  const sideFilter = document.getElementById('sideFilter');
+  const sideList = document.getElementById('sideList');
+  sideFilter?.addEventListener('input', () => {
+    const t = normalize(sideFilter.value);
+    sideList?.querySelectorAll('.side-ch').forEach(el => {
+      el.style.display = !t || (el.dataset.search || '').includes(t) ? '' : 'none';
+    });
+  });
 
   app.querySelector('[data-nav-home]')?.addEventListener('click', e => { e.preventDefault(); navigate(null); });
   app.querySelector('[data-nav-matn]')?.addEventListener('click', e => { e.preventDefault(); navigate(matn.id); });
@@ -344,11 +379,11 @@ function renderChapter(matn, chIdx) {
     }
   });
 
-  if (timed) setupVersePlayer(ch);
+  if (timed) setupVersePlayer(ch, matn);
 }
 
 // ---------- مشغّل الصوت والتظليل كلمة بكلمة (نفس منطق مرتقي) ----------
-function setupVersePlayer(ch) {
+function setupVersePlayer(ch, matn) {
   const audio = document.getElementById('matnAudio');
   const playAllBtn = document.getElementById('playAllBtn');
   const playRangeBtn = document.getElementById('playRangeBtn');
@@ -360,6 +395,16 @@ function setupVersePlayer(ch) {
   const verseEls = new Map();
   document.querySelectorAll('.verse[data-vi]').forEach(el => verseEls.set(+el.dataset.vi, el));
 
+  if ('mediaSession' in navigator && typeof MediaMetadata === 'function') {
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: ch.title,
+        artist: matn?.title || 'فسيلة',
+        album: 'فسيلة — المتون',
+      });
+    } catch {}
+  }
+
   const verses = ch.verses;
   const startOf = i => verses[i].times[0];
   const endOf = i => verses[i].times[verses[i].times.length - 1];
@@ -370,6 +415,8 @@ function setupVersePlayer(ch) {
   let slow = false;
   let left = 0;
   let rafId = 0;
+  let endTimer = 0;
+  let loopLock = false;
   let lastActiveVerse = -1;
   let lastActiveWordKey = '';
 
@@ -461,13 +508,56 @@ function setupVersePlayer(ch) {
     }
   }
 
+  function clearEndTimer() {
+    if (endTimer) { clearTimeout(endTimer); endTimer = 0; }
+  }
+
+  function scheduleEndTimer() {
+    clearEndTimer();
+    if (!playing || audio.paused) return;
+    const { to } = bounds();
+    const remSec = (to - audio.currentTime) / (audio.playbackRate || 1);
+    const ms = Math.max(40, Math.round(remSec * 1000) + 25);
+    endTimer = setTimeout(() => { endTimer = 0; checkBound(); }, ms);
+  }
+
   function jump(sec) {
     audio.currentTime = sec;
     highlightAt(sec);
+    scheduleEndTimer();
+  }
+
+  function checkBound() {
+    if (!playing) return false;
+    const { from, to } = bounds();
+    if (audio.currentTime < to - 0.15 && !audio.ended) {
+      loopLock = false;
+      return false;
+    }
+    if (audio.currentTime >= to || audio.ended) {
+      if (loopLock) return true;
+      loopLock = true;
+      if (left > 0) {
+        left--;
+        jump(from);
+        if (audio.paused) audio.play().catch(() => {});
+        updateUI();
+        setTimeout(() => { loopLock = false; }, 250);
+      } else {
+        clearEndTimer();
+        audio.pause();
+        clearHighlight();
+        updateUI();
+        loopLock = false;
+      }
+      return true;
+    }
+    return false;
   }
 
   function startMode(m) {
     errEl.hidden = true;
+    loopLock = false;
     mode = m;
     left = repeat - 1;
     const firstIdx = m === 'all' ? 0 : isRange(m) ? m.from : m;
@@ -486,37 +576,45 @@ function setupVersePlayer(ch) {
 
   function tick() {
     if (!playing) return;
-    const { from, to } = bounds();
-    if (audio.currentTime >= to || audio.ended) {
-      if (left > 0) {
-        left--;
-        jump(from);
-        if (audio.paused) audio.play().catch(() => {});
-        updateUI();
-      } else {
-        audio.pause();
-        clearHighlight();
-        updateUI();
-        return;
-      }
-    } else {
+    if (!checkBound()) {
       highlightAt(audio.currentTime);
     }
-    rafId = requestAnimationFrame(tick);
+    if (playing) rafId = requestAnimationFrame(tick);
   }
 
+  // timeupdate + ended + endTimer تضمن عمل التكرار والإيقاف حتى عند قفل شاشة الموبايل (لأن rAF يتوقف في الخلفية)
+  audio.addEventListener('timeupdate', () => {
+    if (!playing) return;
+    checkBound();
+    if (!document.hidden) highlightAt(audio.currentTime);
+  });
+  audio.addEventListener('ended', () => { checkBound(); });
   audio.addEventListener('play', () => {
     playing = true;
+    loopLock = false;
     updateUI();
+    scheduleEndTimer();
     cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(tick);
   });
   audio.addEventListener('pause', () => {
     playing = false;
+    clearEndTimer();
     cancelAnimationFrame(rafId);
     updateUI();
   });
+  audio.addEventListener('ratechange', scheduleEndTimer);
   audio.addEventListener('error', () => { errEl.hidden = false; });
+
+  const onVisChange = () => {
+    if (!document.hidden && playing) {
+      checkBound();
+      highlightAt(audio.currentTime);
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+  document.addEventListener('visibilitychange', onVisChange);
 
   playAllBtn.addEventListener('click', () => {
     if (playing && mode === 'all') {
@@ -561,6 +659,7 @@ function setupVersePlayer(ch) {
   slowBtn.addEventListener('click', () => {
     slow = !slow;
     audio.playbackRate = slow ? 0.75 : 1;
+    scheduleEndTimer();
     updateUI();
   });
 
@@ -579,7 +678,9 @@ function setupVersePlayer(ch) {
   });
 
   activeCleanup = () => {
+    clearEndTimer();
     cancelAnimationFrame(rafId);
+    document.removeEventListener('visibilitychange', onVisChange);
     audio.pause();
     audio.removeAttribute('src');
   };
